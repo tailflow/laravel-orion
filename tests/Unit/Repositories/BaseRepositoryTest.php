@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Orion\Tests\Unit\Repositories;
+
+use Exception;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Orion\Repositories\BaseRepository;
+use Orion\Tests\Fixtures\App\Models\Post;
+use Orion\Tests\Unit\TestCase;
+
+class BaseRepositoryTest extends TestCase
+{
+    /** @test */
+    public function rolling_back_only_the_failed_restore_inside_an_outer_transaction(): void
+    {
+        config(['orion.transactions.enabled' => true]);
+
+        $trashedPost = factory(Post::class)->state('trashed')->create();
+
+        $repository = new class extends BaseRepository {
+            public function model(): string
+            {
+                return Post::class;
+            }
+
+            public function afterRestore(Model $entity): static
+            {
+                throw new Exception('Restore failed.');
+            }
+        };
+
+        DB::beginTransaction();
+
+        $post = factory(Post::class)->create();
+
+        try {
+            $repository->restore($trashedPost);
+        } catch (Exception $exception) {
+            self::assertSame('Restore failed.', $exception->getMessage());
+        }
+
+        $this->assertSoftDeleted('posts', ['id' => $trashedPost->id]);
+        $this->assertDatabaseHas('posts', ['id' => $post->id]);
+
+        DB::rollBack();
+    }
+}

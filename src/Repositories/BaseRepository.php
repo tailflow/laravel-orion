@@ -108,9 +108,13 @@ abstract class BaseRepository
     public function restore(Model $entity): Model
     {
         try {
+            $this->startTransaction();
+
             $this->beforeRestore($entity)
                 ->performRestore($entity)
                 ->afterRestore($entity);
+
+            $this->commitTransaction();
         } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
