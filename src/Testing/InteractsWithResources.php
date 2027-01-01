@@ -139,7 +139,7 @@ trait InteractsWithResources
             'active' => $active,
         ];
 
-        if ((float)app()->version() >= 13.0) {
+        if (version_compare(app()->version(), '12.23.0', '>=')) {
             $link = [
                 'url' => $url,
                 'label' => $label,
