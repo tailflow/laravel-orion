@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Orion\Http\Controllers;
 
+use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -79,13 +81,21 @@ abstract class RelationController extends BaseController
         );
     }
 
-    protected function bindComponents(): void
+    /**
+     * Resolves the gate for the given user with the policies of the controller.
+     *
+     * @param Authenticatable|mixed $user
+     * @return Gate
+     */
+    protected function resolveGate($user): Gate
     {
-        parent::bindComponents();
+        $gate = parent::resolveGate($user);
 
         if ($parentPolicy = $this->getParentPolicy()) {
-            $this->parentComponentsResolver->bindPolicyClass($parentPolicy);
+            $gate->policy($this->model(), $parentPolicy);
         }
+
+        return $gate;
     }
 
     /**

@@ -6,12 +6,14 @@ use Orion\Tests\Fixtures\App\Http\Controllers\AccessKeyAccessKeyScopesController
 use Orion\Tests\Fixtures\App\Http\Controllers\AccessKeysController;
 use Orion\Tests\Fixtures\App\Http\Controllers\CommentsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\CompanyTeamsController;
+use Orion\Tests\Fixtures\App\Http\Controllers\CompanyTeamsWithPolicyController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsBeforeFilterAppliedController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostCategoryController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostPostImageController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostPostMetaController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsWithAppendsController;
+use Orion\Tests\Fixtures\App\Http\Controllers\PostsWithPolicyController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostUserController;
 use Orion\Tests\Fixtures\App\Http\Controllers\TeamsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserNotificationsController;
@@ -27,12 +29,14 @@ Route::group(['as' => 'api.', 'prefix' => 'api'], function () {
     Orion::resource('comments', CommentsController::class);
     Orion::resource('posts_before_filter', PostsBeforeFilterAppliedController::class);
     Orion::resource('posts_with_appends', PostsWithAppendsController::class);
+    Orion::resource('posts_with_policy', PostsWithPolicyController::class);
 
     Orion::belongsToResource('posts', 'user', PostUserController::class);
     Orion::belongsToResource('posts', 'category', PostCategoryController::class)->withSoftDeletes();
     Orion::hasOneResource('posts', 'meta', PostPostMetaController::class);
     Orion::hasOneResource('posts', 'image', PostPostImageController::class)->withSoftDeletes();
     Orion::hasManyResource('companies', 'teams', CompanyTeamsController::class);
+    Orion::hasManyResource('companies_with_policy', 'teams', CompanyTeamsWithPolicyController::class);
     Orion::hasManyResource('users', 'posts', UserPostsController::class)->withSoftDeletes();
     Orion::hasManyResource('access_keys', 'scopes', AccessKeyAccessKeyScopesController::class)->withSoftDeletes();
     Orion::belongsToManyResource('users', 'roles', UserRolesController::class);

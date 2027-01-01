@@ -6,6 +6,7 @@ namespace Orion\Http\Controllers;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
@@ -352,10 +353,6 @@ abstract class BaseController extends \Illuminate\Routing\Controller
     protected function bindComponents(): void
     {
         $this->componentsResolver->bindRequestClass($this->getRequest());
-
-        if ($policy = $this->getPolicy()) {
-            $this->componentsResolver->bindPolicyClass($policy);
-        }
     }
 
     protected function instantiateComponents(): void
@@ -438,6 +435,39 @@ abstract class BaseController extends \Illuminate\Routing\Controller
         $user = $this->resolveUser();
 
         return $this->authorizeForUser($user, $ability, $arguments);
+    }
+
+    /**
+     * Authorize a given action for a user.
+     *
+     * @param Authenticatable|mixed $user
+     * @param mixed $ability
+     * @param mixed|array $arguments
+     * @return Response
+     * @throws AuthorizationException
+     */
+    public function authorizeForUser($user, $ability, $arguments = [])
+    {
+        [$ability, $arguments] = $this->parseAbilityAndArguments($ability, $arguments);
+
+        return $this->resolveGate($user)->authorize($ability, $arguments);
+    }
+
+    /**
+     * Resolves the gate for the given user with the policy of the controller.
+     *
+     * @param Authenticatable|mixed $user
+     * @return Gate
+     */
+    protected function resolveGate($user): Gate
+    {
+        $gate = app(Gate::class)->forUser($user);
+
+        if ($policy = $this->getPolicy()) {
+            $gate->policy($this->resolveResourceModelClass(), $policy);
+        }
+
+        return $gate;
     }
 
     /**

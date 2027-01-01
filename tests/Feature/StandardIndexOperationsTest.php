@@ -45,6 +45,23 @@ class StandardIndexOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_with_controller_policy(): void
+    {
+        $user = factory(User::class)->create();
+        $posts = factory(Post::class)->times(5)->create(['user_id' => $user->id]);
+
+        Gate::policy(Post::class, RedPolicy::class);
+
+        $response = $this->get('/api/posts_with_policy');
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator($posts, 'posts_with_policy')
+        );
+        $this->assertUnauthorizedResponse($this->get('/api/posts'));
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_without_pagination(): void
     {
         $user = factory(User::class)->create();

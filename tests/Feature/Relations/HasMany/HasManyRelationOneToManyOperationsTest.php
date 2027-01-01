@@ -90,6 +90,28 @@ class HasManyRelationOneToManyOperationsTest extends TestCase
     }
 
     /** @test */
+    public function associating_relation_resource_with_controller_policies(): void
+    {
+        $company = factory(Company::class)->create();
+        $team = factory(Team::class)->create();
+
+        Gate::policy(Company::class, RedPolicy::class);
+        Gate::policy(Team::class, RedPolicy::class);
+
+        $response = $this->post(
+            "/api/companies_with_policy/{$company->id}/teams/associate",
+            [
+                'related_key' => $team->id,
+            ]
+        );
+
+        $this->assertResourceAssociated($response, $company, $team, 'company');
+        $this->assertUnauthorizedResponse(
+            $this->post("/api/companies/{$company->id}/teams/associate", ['related_key' => $team->id])
+        );
+    }
+
+    /** @test */
     public function associating_relation_resource_and_getting_included_relation(): void
     {
         $company = factory(Company::class)->create();

@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
 use Orion\Http\Requests\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -234,7 +233,7 @@ trait HandlesRelationManyToManyOperations
     {
         return $resources->filter(function ($resourceModel) {
             return !$this->authorizationRequired() ||
-                Gate::forUser($this->resolveUser())->allows('view', $resourceModel);
+                $this->resolveGate($this->resolveUser())->allows('view', $resourceModel);
         });
     }
 
