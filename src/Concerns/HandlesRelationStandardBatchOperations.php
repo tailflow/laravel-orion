@@ -69,10 +69,18 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $entity = $this->repositoryInstance->make();
 
-            $this->beforeStore($request, $parentEntity, $entity, $resource);
+            $beforeHookResult = $this->beforeStore($request, $parentEntity, $entity, $resource);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
             $this->repositoryInstance->beforeStore($entity, $resource);
 
-            $this->beforeSave($request, $parentEntity, $entity, $resource);
+            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $resource);
+            if ($this->hookResponds($beforeSaveHookResult)) {
+                return $beforeSaveHookResult;
+            }
+
             $this->repositoryInstance->beforeSave($entity, $resource);
 
             $entityQuery = $this->buildStoreFetchQuery($request, $parentEntity);
@@ -101,10 +109,18 @@ trait HandlesRelationStandardBatchOperations
             }
 
             $this->repositoryInstance->afterSave($entity);
-            $this->afterSave($request, $parentEntity, $entity);
+
+            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterSaveHookResult)) {
+                return $afterSaveHookResult;
+            }
 
             $this->repositoryInstance->afterStore($entity);
-            $this->afterStore($request, $parentEntity, $entity);
+
+            $afterHookResult = $this->afterStore($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
 
             $entities->push($entity);
         }
@@ -223,10 +239,18 @@ trait HandlesRelationStandardBatchOperations
 
             $attributes = $this->retrieve($request, "resources.{$entity->{$this->keyName()}}");
 
-            $this->beforeUpdate($request, $parentEntity, $entity, $attributes);
+            $beforeHookResult = $this->beforeUpdate($request, $parentEntity, $entity, $attributes);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
             $this->repositoryInstance->beforeUpdate($entity, $attributes);
 
-            $this->beforeSave($request, $parentEntity, $entity, $attributes);
+            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $attributes);
+            if ($this->hookResponds($beforeSaveHookResult)) {
+                return $beforeSaveHookResult;
+            }
+
             $this->repositoryInstance->beforeSave($entity, $attributes);
 
             $this->performUpdate(
@@ -250,10 +274,18 @@ trait HandlesRelationStandardBatchOperations
             }
 
             $this->repositoryInstance->afterSave($entity);
-            $this->afterSave($request, $parentEntity, $entity);
+
+            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterSaveHookResult)) {
+                return $afterSaveHookResult;
+            }
 
             $this->repositoryInstance->afterUpdate($entity);
-            $this->afterUpdate($request, $parentEntity, $entity);
+
+            $afterHookResult = $this->afterUpdate($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchUpdate($request, $parentEntity, $entities);
@@ -430,7 +462,11 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), [$entity, $parentEntity]);
 
-            $this->beforeDestroy($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeDestroy($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
             $this->repositoryInstance->beforeDestroy($entity, $forceDeletes);
 
             if (!$forceDeletes) {
@@ -456,7 +492,11 @@ trait HandlesRelationStandardBatchOperations
             }
 
             $this->repositoryInstance->afterDestroy($entity);
-            $this->afterDestroy($request, $parentEntity, $entity);
+
+            $afterHookResult = $this->afterDestroy($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchDestroy($request, $parentEntity, $entities);
@@ -602,7 +642,11 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $this->authorize($this->resolveAbility('restore'), [$entity, $parentEntity]);
 
-            $this->beforeRestore($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeRestore($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
             $this->repositoryInstance->beforeRestore($entity);
 
             $this->performRestore($entity);
@@ -622,7 +666,11 @@ trait HandlesRelationStandardBatchOperations
             }
 
             $this->repositoryInstance->afterRestore($entity);
-            $this->afterRestore($request, $parentEntity, $entity);
+
+            $afterHookResult = $this->afterRestore($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchRestore($request, $parentEntity, $entities);

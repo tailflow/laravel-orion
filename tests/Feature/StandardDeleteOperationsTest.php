@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Mockery;
 use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
+use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
 use Orion\Tests\Fixtures\App\Models\Post;
@@ -288,5 +290,29 @@ class StandardDeleteOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function deleting_multiple_resources_if_hook_returns_response(): void
+    {
+        $post = factory(Post::class)->create();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        app()->bind(
+            PostsController::class,
+            function () {
+                $controllerMock = Mockery::mock(PostsController::class.'[beforeDestroy]')
+                    ->shouldAllowMockingProtectedMethods();
+                $controllerMock->shouldReceive('beforeDestroy')->once()->andReturn(response()->json([], 403));
+
+                return $controllerMock;
+            }
+        );
+
+        $response = $this->delete('/api/posts/batch', ['resources' => [$post->id]]);
+
+        $response->assertStatus(403);
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'deleted_at' => null]);
     }
 }

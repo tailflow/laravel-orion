@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Orion\Tests\Feature\Relations\HasMany;
 
 use Illuminate\Support\Facades\Gate;
+use Mockery;
 use Orion\Tests\Feature\TestCase;
+use Orion\Tests\Fixtures\App\Http\Controllers\CompanyTeamsController;
 use Orion\Tests\Fixtures\App\Http\Requests\TeamRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
@@ -231,5 +233,31 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function updating_multiple_relation_resources_if_hook_returns_response(): void
+    {
+        $company = factory(Company::class)->create();
+        $team = factory(Team::class)->create(['company_id' => $company->id]);
+        $payload = ['resources' => [$team->id => ['name' => 'test updated']]];
+
+        Gate::policy(Team::class, GreenPolicy::class);
+
+        app()->bind(
+            CompanyTeamsController::class,
+            function () {
+                $controllerMock = Mockery::mock(CompanyTeamsController::class.'[beforeUpdate]')
+                    ->shouldAllowMockingProtectedMethods();
+                $controllerMock->shouldReceive('beforeUpdate')->once()->andReturn(response()->json([], 403));
+
+                return $controllerMock;
+            }
+        );
+
+        $response = $this->patch("/api/companies/{$company->id}/teams/batch", $payload);
+
+        $response->assertStatus(403);
+        $this->assertDatabaseMissing('teams', ['name' => 'test updated']);
     }
 }

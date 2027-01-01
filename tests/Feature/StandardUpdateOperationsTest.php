@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Mockery;
 use Orion\Contracts\ComponentsResolver;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
+use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
@@ -244,5 +245,30 @@ class StandardUpdateOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function updating_multiple_resources_if_hook_returns_response(): void
+    {
+        $post = factory(Post::class)->create();
+        $payload = ['resources' => [$post->id => ['title' => 'test post title updated']]];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        app()->bind(
+            PostsController::class,
+            function () {
+                $controllerMock = Mockery::mock(PostsController::class.'[beforeUpdate]')
+                    ->shouldAllowMockingProtectedMethods();
+                $controllerMock->shouldReceive('beforeUpdate')->once()->andReturn(response()->json([], 403));
+
+                return $controllerMock;
+            }
+        );
+
+        $response = $this->patch('/api/posts/batch', $payload);
+
+        $response->assertStatus(403);
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title updated']);
     }
 }
