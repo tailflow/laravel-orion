@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Gate;
 use Orion\Http\Requests\Request;
 use Throwable;
 
@@ -195,7 +194,7 @@ trait HandlesRelationManyToManyOperations
 
         return $resourceModels->filter(function($resourceModel) {
                 return !$this->authorizationRequired() ||
-                    Gate::forUser($this->resolveUser())->allows('view', $resourceModel);
+                    $this->resolveGate($this->resolveUser())->allows('view', $resourceModel);
             })
             ->mapWithKeys(function ($resourceModel) use ($relationInstance, $resources, $resourceKeyName) {
                 return [
