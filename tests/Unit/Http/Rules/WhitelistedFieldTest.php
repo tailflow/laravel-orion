@@ -50,4 +50,12 @@ class WhitelistedFieldTest extends TestCase
         $rule = new WhitelistedField(['parent.some-field']);
         $this->assertFalse($rule->passes('', 'parent.some-other-field'));
     }
+
+    /** @test */
+    public function wildcard_match_only_from_the_start_of_the_field(): void
+    {
+        $rule = new WhitelistedField(['parent.*']);
+        $this->assertFalse($rule->passes('', 'another.parent.some-field'));
+        $this->assertFalse($rule->passes('', 'another-parent.some-field'));
+    }
 }

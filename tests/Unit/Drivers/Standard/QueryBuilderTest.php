@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orion\Tests\Unit\Drivers\Standard;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Routing\Route;
 use JsonException;
 use Mockery;
@@ -736,5 +737,60 @@ class QueryBuilderTest extends TestCase
         $this->assertCount(1, $posts);
         $this->assertFalse($posts->contains('id', $post->id));
         $this->assertTrue($posts->contains('id', $softDeletedPost->id));
+    }
+
+    /** @test */
+    public function applying_filters_with_or_type_does_not_bypass_other_constraints(): void
+    {
+        $request = new Request();
+        $request->setRouteResolver(
+            function () {
+                return new Route('POST', '/api/posts', [ControllerStub::class, 'search']);
+            }
+        );
+        $request->query->set(
+            'filters',
+            [
+                ['field' => 'title', 'operator' => '=', 'value' => 'post A'],
+                ['type' => 'or', 'field' => 'title', 'operator' => '=', 'value' => 'post B'],
+            ]
+        );
+
+        $postA = factory(Post::class)->create(['title' => 'post A', 'stars' => 5, 'body' => 'visible']);
+        factory(Post::class)->create(['title' => 'post A', 'stars' => 5, 'body' => 'hidden']);
+        factory(Post::class)->create(['title' => 'post B', 'stars' => 1, 'body' => 'visible']);
+
+        $query = Post::query()->where('stars', 5);
+
+        $queryBuilder = new QueryBuilder(
+            Post::class,
+            new ParamsValidator([], ['title']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applyFiltersToQuery($query, $request);
+        $query->where('body', 'visible');
+
+        $this->assertSame([$postA->id], $query->pluck('id')->all());
+    }
+
+    /** @test */
+    public function resolving_relation_model_class_ignores_model_methods(): void
+    {
+        $queryBuilder = new QueryBuilder(
+            Post::class,
+            new ParamsValidator(),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+
+        $this->assertSame(User::class, $queryBuilder->getRelationModelClass('user'));
+        $this->assertSame(MorphTo::class, $queryBuilder->getRelationModelClass('comments.commentable.user'));
+        $this->assertNull($queryBuilder->getRelationModelClass('truncate'));
+        $this->assertNull($queryBuilder->getRelationModelClass('restore'));
+        $this->assertNull($queryBuilder->getRelationModelClass('user.save'));
+        $this->assertNull($queryBuilder->getRelationModelClass('comments.truncate'));
+        $this->assertNull($queryBuilder->getRelationModelClass('comments.commentable.truncate'));
+        $this->assertNull($queryBuilder->getRelationModelClass('comments.commentable.truncate:id'));
     }
 }

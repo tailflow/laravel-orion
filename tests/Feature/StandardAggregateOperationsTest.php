@@ -763,4 +763,35 @@ class StandardAggregateOperationsTest extends TestCase
             $this->makePaginator([$user->loadAvg(['posts'], 'stars')->toArray()], 'users/search')
         );
     }
+
+    /** @test */
+    public function getting_a_list_of_resources_with_unauthorized_nested_filter(): void
+    {
+        if ((float) app()->version() < 8.0) {
+            $this->markTestSkipped('Unsupported framework version');
+        }
+
+        $user = factory(User::class)->create();
+        factory(Post::class)->create(['user_id' => $user->id]);
+
+        Gate::policy(User::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/users/search',
+            [
+                'aggregates' => [
+                    [
+                        'relation' => 'posts',
+                        'type' => 'exists',
+                        'filters' => [
+                            ['nested' => [['field' => 'posts.body', 'operator' => 'like', 'value' => '%']]],
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['aggregates.0.filters.0.nested.0.field']]);
+    }
 }

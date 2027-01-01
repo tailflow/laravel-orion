@@ -108,7 +108,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
 
     public function validateAggregators(Request $request): void
     {
-        $depth = $this->nestedFiltersDepth($request->input('aggregates', []));
+        $depth = $this->descriptorFiltersDepth($request->input('aggregates', []));
 
         Validator::make(
             $request->all(),
@@ -193,7 +193,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
 
     public function validateIncludes(Request $request): void
     {
-        $depth = $this->nestedFiltersDepth($request->input('includes', []));
+        $depth = $this->descriptorFiltersDepth($request->input('includes', []));
 
         Validator::make(
             $request->all(),
@@ -217,6 +217,24 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                 'include' => ['sometimes', 'string', new WhitelistedQueryFields($this->includableBy)],
             ]
         )->validate();
+    }
+
+    /**
+     * Get the max depth of nested filters across the given include or aggregate descriptors.
+     *
+     * @param array $descriptors
+     * @return int
+     * @throws MaxNestedDepthExceededException
+     */
+    protected function descriptorFiltersDepth($descriptors): int
+    {
+        return (int) collect($descriptors)
+            ->map(function ($descriptor) {
+                $filters = $descriptor['filters'] ?? [];
+
+                return is_array($filters) ? $this->nestedFiltersDepth($filters) : 0;
+            })
+            ->max();
     }
 
     /**

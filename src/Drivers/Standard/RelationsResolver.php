@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Orion\Drivers\Standard;
 
+use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\RelationNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -12,12 +17,29 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Orion\Http\Requests\Request;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 class RelationsResolver implements \Orion\Contracts\RelationsResolver
 {
+    protected const MODEL_CLASSES = [
+        Model::class,
+        SoftDeletes::class,
+        Prunable::class,
+        MassPrunable::class,
+        MustVerifyEmail::class,
+    ];
+
+    protected const BUILDER_CLASSES = [
+        EloquentBuilder::class,
+        QueryBuilder::class,
+    ];
+
     /**
      * @var string[]
      */
@@ -86,10 +108,15 @@ class RelationsResolver implements \Orion\Contracts\RelationsResolver
     public function relationInstanceFromParamConstraint(string $resourceModelClass, string $paramConstraint): Relation
     {
         $resourceModel = new $resourceModelClass();
+        $relationPath = $this->relationFromParamConstraint($paramConstraint);
+
+        if (!$this->isRelationPath($resourceModel, $relationPath)) {
+            throw RelationNotFoundException::make($resourceModel, $relationPath);
+        }
 
         do {
             $relationName = $this->rootRelationFromParamConstraint($paramConstraint);
-            $paramConstraint = str_replace("{$relationName}.", '', $paramConstraint);
+            $paramConstraint = substr($paramConstraint, strlen($relationName) + 1);
 
             $relation = $resourceModel->{$relationName}();
 
@@ -101,6 +128,88 @@ class RelationsResolver implements \Orion\Contracts\RelationsResolver
         } while (str_contains($paramConstraint, '.'));
 
         return $relation;
+    }
+
+    /**
+     * Determine whether every part of the given relation path is a relation.
+     *
+     * @param Model $resourceModel
+     * @param string $relationPath
+     * @return bool
+     */
+    protected function isRelationPath(Model $resourceModel, string $relationPath): bool
+    {
+        $relation = null;
+
+        foreach (explode('.', $relationPath) as $relationName) {
+            if ($relation instanceof MorphTo) {
+                if (!preg_match('/^\w+$/Du', $relationName)
+                    || $this->isMethodOf(array_merge(static::MODEL_CLASSES, static::BUILDER_CLASSES), $relationName)) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (!$this->isRelation($resourceModel, $relationName)) {
+                return false;
+            }
+
+            $relation = $resourceModel->{$relationName}();
+
+            if (!$relation instanceof Relation) {
+                return false;
+            }
+
+            $resourceModel = $relation->getModel();
+        }
+
+        return true;
+    }
+
+    /**
+     * Determine whether the given name is a relation and not any other method of the model.
+     *
+     * @param Model $resourceModel
+     * @param string $relationName
+     * @return bool
+     */
+    protected function isRelation(Model $resourceModel, string $relationName): bool
+    {
+        if ($this->isMethodOf(static::MODEL_CLASSES, $relationName)) {
+            return false;
+        }
+
+        if (method_exists($resourceModel, $relationName)) {
+            $returnType = (new ReflectionMethod($resourceModel, $relationName))->getReturnType();
+
+            if ($returnType instanceof ReflectionNamedType
+                && !in_array($returnType->getName(), ['mixed', 'object'], true)
+                && !is_a($returnType->getName(), Relation::class, true)
+                && !is_a(Relation::class, $returnType->getName(), true)) {
+                return false;
+            }
+        }
+
+        if ((float) app()->version() >= 8.0) {
+            return $resourceModel->isRelation($relationName);
+        }
+
+        return method_exists($resourceModel, $relationName);
+    }
+
+    /**
+     * Determine whether any of the given classes has the given method.
+     *
+     * @param array $classes
+     * @param string $method
+     * @return bool
+     */
+    protected function isMethodOf(array $classes, string $method): bool
+    {
+        return collect($classes)->contains(function ($class) use ($method) {
+            return method_exists($class, $method);
+        });
     }
 
     /**

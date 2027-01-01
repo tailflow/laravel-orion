@@ -221,4 +221,29 @@ class HasManyRelationStandardIndexOperationsTest extends TestCase
             $this->makePaginator($teams, "companies/{$company->id}/teams")
         );
     }
+
+    /** @test */
+    public function getting_a_list_of_relation_resources_filtered_with_or_type(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id, 'title' => 'match'])->fresh();
+        factory(Post::class)->create(['user_id' => factory(User::class)->create()->id, 'title' => 'match']);
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            "/api/users/{$user->id}/posts/search",
+            [
+                'filters' => [
+                    ['type' => 'or', 'field' => 'title', 'operator' => '=', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator([$post], "users/{$user->id}/posts/search")
+        );
+    }
 }

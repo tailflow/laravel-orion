@@ -167,4 +167,30 @@ class StandardIncludeOperationsTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['includes.0.filters.0.field']]);
     }
+
+    /** @test */
+    public function getting_a_list_of_resources_with_unauthorized_nested_include_filter(): void
+    {
+        $user = factory(User::class)->create();
+        factory(Post::class)->create(['user_id' => $user->id]);
+
+        Gate::policy(User::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/users/search',
+            [
+                'includes' => [
+                    [
+                        'relation' => 'posts',
+                        'filters' => [
+                            ['nested' => [['field' => 'posts.body', 'operator' => 'like', 'value' => '%']]],
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['includes.0.filters.0.nested.0.field']]);
+    }
 }

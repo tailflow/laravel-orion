@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Unit\Drivers\Standard;
 
+use Illuminate\Database\Eloquent\RelationNotFoundException;
 use Orion\Drivers\Standard\RelationsResolver;
 use Orion\Http\Requests\Request;
 use Orion\Tests\Fixtures\App\Models\Category;
@@ -193,5 +194,14 @@ class RelationsResolverTest extends TestCase
         $relation = $relationsResolver->relationFromParamConstraint('user.posts.tags');
 
         self::assertSame('user.posts', $relation);
+    }
+
+    /** @test */
+    public function resolving_relation_instance_from_param_constraint_with_query_builder_method(): void
+    {
+        $this->expectException(RelationNotFoundException::class);
+
+        $relationsResolver = new RelationsResolver([], []);
+        $relationsResolver->relationInstanceFromParamConstraint(User::class, 'posts.comments.truncate.id');
     }
 }
