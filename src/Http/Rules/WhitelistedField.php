@@ -63,7 +63,7 @@ class WhitelistedField implements Rule
      */
     protected function convertConstraintToRegex(string $constraint): string
     {
-        return '/'.str_replace('.*', '\.(\w+)', $constraint).'/';
+        return '/^'.str_replace('\.\*', '\.[\w.\->]+', preg_quote($constraint, '/')).'$/D';
     }
 
     /**
