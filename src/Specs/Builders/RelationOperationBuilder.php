@@ -17,7 +17,7 @@ abstract class RelationOperationBuilder extends OperationBuilder
      */
     protected function resolveParentResourceName(bool $pluralize = false): string
     {
-        $parentResourceModelClass = app()->make($this->resource->controller)->getModel();
+        $parentResourceModelClass = app()->make($this->resource->controller)->model();
         /** @var Model $parentResourceModel */
         $parentResourceModel = app()->make($parentResourceModelClass);
 
