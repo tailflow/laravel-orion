@@ -68,11 +68,12 @@ trait HandlesStandardBatchOperations
             $this->beforeSave($request, $entity, $resource);
             $this->repositoryInstance->beforeSave($entity, $resource);
 
+            $entityQuery = $this->buildStoreFetchQuery($request);
+
             $this->performStore($request, $entity, $resource);
 
             $this->beforeStoreFresh($request, $entity);
 
-            $entityQuery = $this->buildStoreFetchQuery($request);
             $entity = $this->runStoreFetchQuery($request, $entityQuery, $entity->{$this->keyName()});
 
             $entity->wasRecentlyCreated = true;

@@ -326,6 +326,8 @@ trait HandlesRelationStandardOperations
             }
         }
 
+        $query = $this->buildStoreFetchQuery($request, $parentEntity);
+
         $this->performStore(
             $request,
             $parentEntity,
@@ -333,8 +335,6 @@ trait HandlesRelationStandardOperations
             $attributes,
             $request->input('pivot', [])
         );
-
-        $query = $this->buildStoreFetchQuery($request, $parentEntity);
 
         $entity = $this->runStoreFetchQuery(
             $request,

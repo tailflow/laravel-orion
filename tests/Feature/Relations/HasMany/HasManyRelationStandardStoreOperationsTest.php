@@ -104,4 +104,34 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
 
         $this->assertResourceStored($response, Team::class, $payload, ['company' => $company->fresh()->toArray()]);
     }
+
+    /** @test */
+    public function storing_a_single_relation_resource_with_not_whitelisted_include(): void
+    {
+        $company = factory(Company::class)->create();
+        $payload = ['name' => 'test stored'];
+
+        Gate::policy(Team::class, GreenPolicy::class);
+
+        $response = $this->post("/api/companies/{$company->id}/teams?include=not_whitelisted", $payload);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['include']]);
+        $this->assertDatabaseMissing('teams', ['name' => 'test stored']);
+    }
+
+    /** @test */
+    public function storing_multiple_relation_resources_with_not_whitelisted_include(): void
+    {
+        $company = factory(Company::class)->create();
+        $payload = ['resources' => [['name' => 'test stored']]];
+
+        Gate::policy(Team::class, GreenPolicy::class);
+
+        $response = $this->post("/api/companies/{$company->id}/teams/batch?include=not_whitelisted", $payload);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['include']]);
+        $this->assertDatabaseMissing('teams', ['name' => 'test stored']);
+    }
 }

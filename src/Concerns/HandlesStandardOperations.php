@@ -196,14 +196,14 @@ trait HandlesStandardOperations
 
         $this->repositoryInstance->beforeSave($entity, $attributes);
 
+        $query = $this->buildStoreFetchQuery($request);
+
         $this->performStore($request, $entity, $attributes);
 
         $beforeStoreFreshResult = $this->beforeStoreFresh($request, $entity);
         if ($this->hookResponds($beforeStoreFreshResult)) {
             return $beforeStoreFreshResult;
         }
-
-        $query = $this->buildStoreFetchQuery($request);
 
         $entity = $this->runStoreFetchQuery($request, $query, $entity->{$this->keyName()});
         $entity->wasRecentlyCreated = true;

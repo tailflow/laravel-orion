@@ -75,6 +75,8 @@ trait HandlesRelationStandardBatchOperations
             $this->beforeSave($request, $parentEntity, $entity, $resource);
             $this->repositoryInstance->beforeSave($entity, $resource);
 
+            $entityQuery = $this->buildStoreFetchQuery($request, $parentEntity);
+
             $this->performStore(
                 $request,
                 $parentEntity,
@@ -83,7 +85,6 @@ trait HandlesRelationStandardBatchOperations
                 Arr::get($resource, 'pivot', [])
             );
 
-            $entityQuery = $this->buildStoreFetchQuery($request, $parentEntity);
             $entity = $this->runStoreFetchQuery(
                 $request,
                 $entityQuery,
