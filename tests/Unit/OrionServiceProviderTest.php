@@ -51,10 +51,8 @@ class OrionServiceProviderTest extends TestCase
         $provider = new TestableOrionServiceProvider($this->app);
 
         // Create a mock path that exists
-        $mockPath = sys_get_temp_dir() . '/orion-test';
-        if (!is_dir($mockPath)) {
-            mkdir($mockPath);
-        }
+        $mockPath = sys_get_temp_dir() . '/' . uniqid('orion-test-', true);
+        mkdir($mockPath);
 
         // Mock File facade
         $mockFile = Mockery::mock(\Symfony\Component\Finder\SplFileInfo::class);
