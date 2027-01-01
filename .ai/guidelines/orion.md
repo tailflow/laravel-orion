@@ -50,7 +50,6 @@ Name a trait in `src/Concerns` by what it does: `Handles*` for operations and fl
 - A plain `composer update` installs a PHPUnit version that cannot run this suite. Amp's `.agents/setup` installs PHPUnit 11 instead. With PHPUnit 11, run `DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit` in the repository.
 - SQL differs between databases. When you change `QueryBuilder`, also run the suite on MySQL and PostgreSQL.
 - Run `docker/run-cell.sh 8.4 '^13.0' sqlite` to run the suite in a container. The arguments are the PHP version, the Laravel constraint, and `sqlite`, `mysql` or `pgsql`.
-- `docker/run-cell.sh` cannot run PHP 8.0, because its image no longer builds, or `pgsql`, because `docker/Dockerfile` does not install `pdo_pgsql`. CI covers both.
 - Without Docker, run `LARAVEL_VERSION=^13.0 DATABASE=sqlite bash docker/test.sh`. This removes Boost and edits `composer.json` and `phpunit.xml.dist`, so run it in a copy of the repository.
 
 ## Compatibility and Delivery
