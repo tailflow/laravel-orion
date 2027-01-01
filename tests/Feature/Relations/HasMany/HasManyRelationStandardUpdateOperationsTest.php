@@ -93,6 +93,27 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
     }
 
     /** @test */
+    public function updating_a_single_relation_resource_with_parent_key(): void
+    {
+        $user = factory(User::class)->create();
+        $anotherUser = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id]);
+        $payload = ['title' => 'test updated', 'user_id' => $anotherUser->id];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/posts/{$post->id}", $payload);
+
+        $this->assertResourceUpdated(
+            $response,
+            Post::class,
+            $post->toArray(),
+            ['title' => 'test updated']
+        );
+        $this->assertDatabaseMissing('posts', ['user_id' => $anotherUser->id]);
+    }
+
+    /** @test */
     public function updating_a_single_relation_resource_when_validation_fails(): void
     {
         $company = factory(Company::class)->create();

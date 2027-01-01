@@ -13,14 +13,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\Relations\MorphOneOrMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
@@ -1346,7 +1349,18 @@ trait HandlesRelationStandardOperations
         array $attributes,
         array $pivot
     ): void {
-        $this->repositoryInstance->performFill($entity, $attributes);
+        $relation = $parentEntity->{$this->relation()}();
+        $parentKeys = [];
+
+        if ($relation instanceof HasOneOrMany) {
+            $parentKeys[] = $relation->getForeignKeyName();
+        }
+
+        if ($relation instanceof MorphOneOrMany) {
+            $parentKeys[] = $relation->getMorphType();
+        }
+
+        $this->repositoryInstance->performFill($entity, Arr::except($attributes, $parentKeys));
     }
 
     /**
