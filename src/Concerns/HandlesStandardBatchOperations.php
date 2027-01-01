@@ -308,12 +308,13 @@ trait HandlesStandardBatchOperations
         }
 
         $softDeletes = $this->softDeletes($this->resolveResourceModelClass());
-        $forceDeletes = $this->forceDeletes($request, $softDeletes);
 
         $query = $this->buildBatchDestroyFetchQuery($request, $softDeletes);
         $entities = $this->runBatchDestroyFetchQuery($request, $query);
 
         foreach ($entities as $entity) {
+            $forceDeletes = $this->forceDeletes($request, $softDeletes);
+
             /**
              * @var Model $entity
              */

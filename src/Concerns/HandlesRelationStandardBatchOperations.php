@@ -420,12 +420,13 @@ trait HandlesRelationStandardBatchOperations
         }
 
         $softDeletes = $this->softDeletes($this->resolveResourceModelClass());
-        $forceDeletes = $this->forceDeletes($request, $softDeletes);
 
         $query = $this->buildBatchDestroyFetchQuery($request, $parentEntity, $softDeletes);
         $entities = $this->runBatchDestroyFetchQuery($request, $query, $parentEntity);
 
         foreach ($entities as $entity) {
+            $forceDeletes = $this->forceDeletes($request, $softDeletes);
+
             /** @var Model $entity */
             $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), [$entity, $parentEntity]);
 
