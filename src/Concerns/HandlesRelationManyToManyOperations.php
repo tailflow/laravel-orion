@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Orion\Http\Requests\Request;
+use Throwable;
 
 trait HandlesRelationManyToManyOperations
 {
@@ -31,6 +32,10 @@ trait HandlesRelationManyToManyOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -253,6 +258,10 @@ trait HandlesRelationManyToManyOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -378,6 +387,10 @@ trait HandlesRelationManyToManyOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -506,6 +519,10 @@ trait HandlesRelationManyToManyOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -626,6 +643,10 @@ trait HandlesRelationManyToManyOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 

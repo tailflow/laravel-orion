@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
+use Throwable;
 
 trait HandlesRelationStandardBatchOperations
 {
@@ -31,6 +32,10 @@ trait HandlesRelationStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -180,6 +185,10 @@ trait HandlesRelationStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -377,6 +386,10 @@ trait HandlesRelationStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -551,6 +564,10 @@ trait HandlesRelationStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 

@@ -20,6 +20,7 @@ use InvalidArgumentException;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
 use Orion\Http\Resources\Resource;
+use Throwable;
 
 trait HandlesRelationStandardOperations
 {
@@ -271,6 +272,10 @@ trait HandlesRelationStandardOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -697,6 +702,10 @@ trait HandlesRelationStandardOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -918,6 +927,10 @@ trait HandlesRelationStandardOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -1110,6 +1123,10 @@ trait HandlesRelationStandardOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 

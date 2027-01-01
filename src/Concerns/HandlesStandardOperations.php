@@ -14,6 +14,7 @@ use Illuminate\Support\Arr;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
 use Orion\Http\Resources\Resource;
+use Throwable;
 
 trait HandlesStandardOperations
 {
@@ -162,6 +163,10 @@ trait HandlesStandardOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -457,6 +462,10 @@ trait HandlesStandardOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -624,6 +633,10 @@ trait HandlesStandardOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -791,6 +804,10 @@ trait HandlesStandardOperations
             return $result;
         } catch (Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 

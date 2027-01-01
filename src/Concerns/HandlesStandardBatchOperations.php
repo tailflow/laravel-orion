@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
+use Throwable;
 
 trait HandlesStandardBatchOperations
 {
@@ -26,6 +27,10 @@ trait HandlesStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -126,6 +131,10 @@ trait HandlesStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -271,6 +280,10 @@ trait HandlesStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -397,6 +410,10 @@ trait HandlesStandardBatchOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 

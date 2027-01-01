@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\Resource;
+use Throwable;
 
 trait HandlesRelationOneToManyOperations
 {
@@ -28,6 +29,10 @@ trait HandlesRelationOneToManyOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
@@ -181,6 +186,10 @@ trait HandlesRelationOneToManyOperations
             return $result;
         } catch (\Exception $exception) {
             $this->rollbackTransactionAndRaise($exception);
+        } catch (Throwable $exception) {
+            $this->rollbackTransaction();
+
+            throw $exception;
         }
     }
 
