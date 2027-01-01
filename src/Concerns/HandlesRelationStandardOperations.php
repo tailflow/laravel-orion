@@ -315,6 +315,9 @@ trait HandlesRelationStandardOperations
             }
         }
 
+        $this->paramsValidator->validateIncludes($request);
+        $this->paramsValidator->validateAggregators($request);
+
         $this->performStore(
             $request,
             $parentEntity,
