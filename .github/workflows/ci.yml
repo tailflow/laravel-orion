@@ -17,6 +17,25 @@ jobs:
         php-version: [ '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
         laravel-version: [ '^8.0', '^9.0', '^10.0', '^11.0', '^12.0', '^13.0' ]
         database: [ 'sqlite', 'mysql', 'pgsql' ]
+        include:
+          - laravel-version: '^8.0'
+            phpunit-version: '^9.0'
+            dbal-version: '^3.0'
+          - laravel-version: '^9.0'
+            phpunit-version: '^9.0'
+            dbal-version: '^3.0'
+          - laravel-version: '^10.0'
+            phpunit-version: '^9.0'
+            dbal-version: '^3.0'
+          - laravel-version: '^11.0'
+            phpunit-version: '^11.0'
+            dbal-version: '^4.0'
+          - laravel-version: '^12.0'
+            phpunit-version: '^11.0'
+            dbal-version: '^4.0'
+          - laravel-version: '^13.0'
+            phpunit-version: '^11.0'
+            dbal-version: '^4.0'
         exclude:
           - php-version: '7.3'
             laravel-version: '^9.0'
@@ -228,6 +247,9 @@ jobs:
 
     name: Tests on PHP ${{ matrix.php-version }} with Laravel ${{ matrix.laravel-version }} and ${{ matrix.database }}
 
+    env:
+      COMPOSER_NO_SECURITY_BLOCKING: 1
+
     services:
       mysql:
         image: mysql:5.7
@@ -270,21 +292,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-php-${{ matrix.php-version }}-laravel-${{ matrix.laravel-version }}-
 
+      - name: Add laravel/legacy-factories
+        run: composer require --dev "laravel/legacy-factories" --no-update
+
       - name: Install dependencies
-        if: steps.composer-cache.outputs.cache-hit != 'true'
-        run: composer update --with "illuminate/contracts=${{ matrix.laravel-version }}" --prefer-dist --no-progress
-
-      - name: Install laravel/legacy-factories only for Laravel >= 8.0
-        if: matrix.laravel-version == '^8.0' || matrix.laravel-version == '^9.0' || matrix.laravel-version == '^10.0' || matrix.laravel-version == '^11.0' || matrix.laravel-version == '^12.0' || matrix.laravel-version == '^13.0'
-        run: composer require "laravel/legacy-factories" --prefer-dist --no-progress -W
-
-      - name: Upgrade to PHPUnit 9 for PHP >= 8.0
-        if: matrix.laravel-version == '^8.0' || matrix.laravel-version == '^9.0' || matrix.laravel-version == '^10.0' || matrix.laravel-version == '^11.0' || matrix.laravel-version == '^12.0'
-        run: composer update --with "phpunit/phpunit=^9.0" --prefer-dist --no-progress
-
-      - name: Pin PHPUnit 11 for Laravel 13
-        if: matrix.laravel-version == '^13.0'
-        run: composer update --with "phpunit/phpunit=^11.0" --prefer-dist --no-progress
+        run: composer update --with "illuminate/contracts=${{ matrix.laravel-version }}" --with "phpunit/phpunit=${{ matrix.phpunit-version }}" --with "doctrine/dbal=${{ matrix.dbal-version }}" --prefer-dist --no-progress
 
       - name: Upgrade PHPUnit Config for Laravel >= 8.0
         if: matrix.laravel-version == '^8.0' || matrix.laravel-version == '^9.0' || matrix.laravel-version == '^10.0' || matrix.laravel-version == '^11.0' || matrix.laravel-version == '^12.0' || matrix.laravel-version == '^13.0'
