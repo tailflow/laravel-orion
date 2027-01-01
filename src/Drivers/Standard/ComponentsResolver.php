@@ -31,7 +31,7 @@ class ComponentsResolver implements \Orion\Contracts\ComponentsResolver
      */
     public function getRepositoryClassesNamespace(): string
     {
-        return config('orion.namespaces.repositories');
+        return config('orion.namespaces.repositories', 'App\\Repositories\\');
     }
 
     /**
@@ -39,7 +39,7 @@ class ComponentsResolver implements \Orion\Contracts\ComponentsResolver
      */
     public function getRequestClassesNamespace(): string
     {
-        return config('orion.namespaces.requests');
+        return config('orion.namespaces.requests', 'App\\Http\\Requests\\');
     }
 
     /**
@@ -91,7 +91,7 @@ class ComponentsResolver implements \Orion\Contracts\ComponentsResolver
      */
     public function getResourceClassesNamespace(): string
     {
-        return config('orion.namespaces.resources');
+        return config('orion.namespaces.resources', 'App\\Http\\Resources\\');
     }
 
     /**

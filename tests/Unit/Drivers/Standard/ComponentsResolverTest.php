@@ -92,4 +92,16 @@ class ComponentsResolverTest extends TestCase
 
         $this->assertInstanceOf(GreenPolicy::class, Gate::getPolicyFor(Post::class));
     }
+
+    /** @test */
+    public function resolving_default_namespaces_when_the_published_config_does_not_have_them(): void
+    {
+        Config::set('orion.namespaces', ['models' => 'App\\Models\\', 'controllers' => 'App\\Http\\Controllers\\']);
+
+        $componentsResolver = new ComponentsResolver('');
+
+        $this->assertEquals('App\\Repositories\\', $componentsResolver->getRepositoryClassesNamespace());
+        $this->assertEquals('App\\Http\\Requests\\', $componentsResolver->getRequestClassesNamespace());
+        $this->assertEquals('App\\Http\\Resources\\', $componentsResolver->getResourceClassesNamespace());
+    }
 }
