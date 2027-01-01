@@ -9,7 +9,9 @@ use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
 use Orion\Tests\Fixtures\App\Models\AccessKeyScope;
 use Orion\Tests\Fixtures\App\Models\Company;
+use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\Team;
+use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Fixtures\App\Policies\RedPolicy;
 
@@ -86,6 +88,27 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
         );
         $this->assertDatabaseMissing('teams', ['active' => false]);
         $response->assertJsonMissing(['active' => false]);
+    }
+
+    /** @test */
+    public function updating_a_single_relation_resource_with_parent_key(): void
+    {
+        $user = factory(User::class)->create();
+        $anotherUser = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id]);
+        $payload = ['title' => 'test updated', 'user_id' => $anotherUser->id];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/posts/{$post->id}", $payload);
+
+        $this->assertResourceUpdated(
+            $response,
+            Post::class,
+            $post->toArray(),
+            ['title' => 'test updated']
+        );
+        $this->assertDatabaseMissing('posts', ['user_id' => $anotherUser->id]);
     }
 
     /** @test */
