@@ -15,10 +15,6 @@ class BelongsToManyRelationStandardIndexSortingOperationsTest extends TestCase
     /** @test */
     public function getting_a_list_of_relation_resources_desc_sorted_by_pivot_field(): void
     {
-        if ((float) app()->version() <= 8.0) {
-            $this->markTestSkipped('Unsupported framework version');
-        }
-
         /** @var User $user */
         $user = factory(User::class)->create();
 

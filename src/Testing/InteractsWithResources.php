@@ -6,15 +6,15 @@ namespace Orion\Testing;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Foundation\Testing\TestResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Testing\TestResponse;
 
 trait InteractsWithResources
 {
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param LengthAwarePaginator $paginator
      * @param array $mergeData
      * @param bool $exact
@@ -67,12 +67,8 @@ trait InteractsWithResources
             ],
         ];
 
-        if ((float) app()->version() >= 8.0) {
-            $expected['meta']['links'] = $this->buildMetaLinks($paginator);
-            $meta = $expected['meta'];
-            ksort($meta);
-            $expected['meta'] = $meta;
-        }
+        $expected['meta']['links'] = $this->buildMetaLinks($paginator);
+        ksort($expected['meta']);
 
         $this->assertResponseContent($expected, $response, $exact);
     }
@@ -90,12 +86,7 @@ trait InteractsWithResources
 
     protected function resolveBasePath(LengthAwarePaginator $paginator): string
     {
-        if ((float) app()->version() >= 6.0) {
-            return $paginator->path();
-        }
-
-        $paginatorDescriptor = $paginator->toArray();
-        return $paginatorDescriptor['path'];
+        return $paginator->path();
     }
 
     protected function buildMetaLinks(LengthAwarePaginator $paginator): array
@@ -106,7 +97,7 @@ trait InteractsWithResources
                     $paginator,
                     $paginator->currentPage() - 1
                 ) : null,
-                (float) app()->version() >= 8.0 ? '&laquo; Previous' : 'Previous',
+                '&laquo; Previous',
                 false,
                 $paginator->currentPage() > 1 ? $paginator->currentPage() - 1 : null
             ),
@@ -115,7 +106,7 @@ trait InteractsWithResources
         for ($page = 1; $page <= $paginator->lastPage(); $page++) {
             $links[] = $this->buildMetaLink(
                 $this->resolveResourceLink($paginator, $page),
-                (float) app()->version() >= 8.0 ? (string) $page : $page,
+                (string) $page,
                 $paginator->currentPage() === $page,
                 $page
             );
@@ -123,7 +114,7 @@ trait InteractsWithResources
 
         $links[] = $this->buildMetaLink(
             $paginator->lastPage() > 1 ? $this->resolveResourceLink($paginator, $paginator->currentPage() + 1) : null,
-            (float) app()->version() >= 8.0 ? 'Next &raquo;' : 'Next',
+            'Next &raquo;',
             false,
             $paginator->currentPage() < $paginator->lastPage() ? $paginator->currentPage() + 1 : null
         );
@@ -133,22 +124,12 @@ trait InteractsWithResources
 
     protected function buildMetaLink(?string $url, $label, bool $active, ?int $page = null): array
     {
-        $link = [
+        return [
             'url' => $url,
             'label' => $label,
+            'page' => $page,
             'active' => $active,
         ];
-
-        if (version_compare(app()->version(), '12.23.0', '>=')) {
-            $link = [
-                'url' => $url,
-                'label' => $label,
-                'page' => $page,
-                'active' => $active,
-            ];
-        }
-
-        return $link;
     }
 
     protected function assertResponseContent(array $expected, $response, bool $exact)
@@ -167,7 +148,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Collection $entities
      * @param array $mergeData
      * @param bool $exact
@@ -200,7 +181,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model|array $resource
      * @param array $mergeData
      * @param bool $exact
@@ -221,7 +202,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param string $model
      * @param array $databaseData
      * @param array $mergeData
@@ -247,7 +228,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param string $model
      * @param array $originalDatabaseData
      * @param array $updatedDatabaseData
@@ -279,7 +260,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model|array $resource
      * @param array $data
      * @param bool $exact
@@ -297,7 +278,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model|SoftDeletes|array $resource
      * @param array $data
      * @param bool $exact
@@ -321,7 +302,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model|SoftDeletes|array $resource
      * @param array $data
      * @param bool $exact
@@ -342,7 +323,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model $parentModel
      * @param Model $relationModel
      * @param string $relation
@@ -358,10 +339,9 @@ trait InteractsWithResources
         bool $exact = true
     ): void {
         $relationModel = $relationModel->fresh();
-        $foreignKeyGetter = (float) app()->version() > 5.7 ? 'getForeignKeyName' : 'getForeignKey';
         self::assertSame(
             (string) $parentModel->getKey(),
-            (string) $relationModel->{$relationModel->{$relation}()->{$foreignKeyGetter}()}
+            (string) $relationModel->{$relationModel->{$relation}()->getForeignKeyName()}
         );
 
         $response->assertStatus(200);
@@ -373,7 +353,7 @@ trait InteractsWithResources
     }
 
     /**
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      * @param Model $relationModel
      * @param string $relation
      * @param array $mergeData
@@ -387,8 +367,7 @@ trait InteractsWithResources
         bool $exact = true
     ): void {
         $relationModel = $relationModel->fresh();
-        $foreignKeyGetter = (float) app()->version() > 5.7 ? 'getForeignKeyName' : 'getForeignKey';
-        self::assertSame(null, $relationModel->{$relationModel->{$relation}()->{$foreignKeyGetter}()});
+        self::assertSame(null, $relationModel->{$relationModel->{$relation}()->getForeignKeyName()});
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['data']);

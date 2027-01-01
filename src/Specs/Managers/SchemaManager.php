@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Specs\Managers;
 
-use Doctrine\DBAL\Exception;
-use Doctrine\DBAL\Schema\Column;
-use Doctrine\DBAL\Types\Type;
 use Illuminate\Database\Eloquent\Model;
 use Orion\ValueObjects\Specs\Schema\Properties\AnySchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\ArraySchemaProperty;
@@ -18,42 +15,15 @@ use Orion\ValueObjects\Specs\Schema\Properties\IntegerSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\NumberSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\ObjectSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\StringSchemaProperty;
-use RuntimeException;
 
 class SchemaManager
 {
-    /**
-     * @throws Exception
-     */
     public function getSchemaColumns(Model $resourceModel): array
     {
         $table = $resourceModel->getConnection()->getTablePrefix().$resourceModel->getTable();
 
-        $database = null;
-
         if (strpos($table, '.')) {
-            [$database, $table] = explode('.', $table);
-        }
-
-        if ((float) app()->version() < 11.0) {
-            if (!method_exists(Type::class, 'getName')) {
-                throw new RuntimeException(
-                    'Laravel 10 and older cannot read the database schema with doctrine/dbal 4. Add "doctrine/dbal": "^3.0" to composer.json and run "composer update".'
-                );
-            }
-
-            $schema = $resourceModel->getConnection()->getDoctrineSchemaManager();
-
-            $databasePlatform = $schema->getDatabasePlatform();
-            $databasePlatform->registerDoctrineTypeMapping('enum', 'string');
-
-            return collect($schema->listTableColumns($table, $database))->map(function(Column $column) {
-                return [
-                    'name' => $column->getName(),
-                    'type' => $column->getType()->getName(),
-                    'nullable' => !$column->getNotnull()
-                ];
-            })->toArray();
+            [, $table] = explode('.', $table);
         }
 
         return $resourceModel->getConnection()->getSchemaBuilder()->getColumns($table);

@@ -23,8 +23,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-PHP_VERSIONS=(8.0 8.1 8.2 8.3 8.4 8.5)
-LARAVEL_VERSIONS=('^8.0' '^9.0' '^10.0' '^11.0' '^12.0' '^13.0')
+PHP_VERSIONS=(8.2 8.3 8.4 8.5)
+LARAVEL_VERSIONS=('^12.0' '^13.0')
 DATABASES=(sqlite mysql pgsql)
 
 if [[ "$ALL" -eq 0 ]]; then

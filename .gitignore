@@ -2,7 +2,7 @@
 /vendor
 /.vscode
 /.cursor
-.phpunit.result.cache
+.phpunit.cache
 phpunit.xml
 phpunit.xml.dist.bak
 composer.lock

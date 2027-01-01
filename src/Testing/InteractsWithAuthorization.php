@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orion\Testing;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Foundation\Testing\TestResponse;
+use Illuminate\Testing\TestResponse;
 
 trait InteractsWithAuthorization
 {
@@ -67,7 +67,7 @@ trait InteractsWithAuthorization
 
     /**
      *
-     * @param \Illuminate\Testing\TestResponse|TestResponse $response
+     * @param TestResponse $response
      */
     protected function assertUnauthorizedResponse($response): void
     {

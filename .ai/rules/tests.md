@@ -10,7 +10,7 @@ paths:
 - Expect an exception with `$this->expectException()`. Do not catch it in the test.
 - Use `self::assert*` or `$this->assert*`, whichever the test class already uses.
 - Use the real driver in unit tests. Mock only to check which methods are called. A mocked container does not notice when a controller passes the wrong parameter names.
-- Skip with `markTestSkipped('Unsupported framework version')` for an older Laravel version, and with `noSupportForJsonDbOperations()` for JSON queries on SQLite.
+- Skip JSON queries on SQLite with `noSupportForJsonDbOperations()`.
 - Extend an existing test before you add one. Ask before you delete a test you did not write. Confirm that a new test fails without your change.
 - Check one behavior per test. Add one test for each behavior you changed and one for the closest case that must keep working, not one for every input.
 - Do not register middleware inside a test. To test an empty query value, which Laravel's middleware turns into `null`, pass `null` to the driver in a unit test.

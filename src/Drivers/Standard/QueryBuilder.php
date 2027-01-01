@@ -16,7 +16,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use JsonException;
 use Orion\Http\Requests\Request;
-use RuntimeException;
 use Orion\Contracts\ParamsValidator;
 use Orion\Contracts\RelationsResolver;
 use Orion\Contracts\SearchBuilder;
@@ -270,12 +269,6 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         bool $or = false
     ) {
         if (is_array($filterDescriptor['value']) && in_array(null, $filterDescriptor['value'], true)) {
-            if ((float) app()->version() <= 7.0) {
-                throw new RuntimeException(
-                    "Filtering by nullable pivot fields is only supported for Laravel version > 8.0"
-                );
-            }
-
             $query = $query->{$or ? 'orWherePivotNull' : 'wherePivotNull'}($field);
 
             $filterDescriptor['value'] = collect($filterDescriptor['value'])->filter()->values()->toArray();
@@ -364,11 +357,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         $resourceModel = (new $this->resourceModelClass);
 
         foreach ($relations as $nestedRelation) {
-            if ((float) app()->version() >= 8.0) {
-                if (!$resourceModel->isRelation($nestedRelation)) {
-                    return null;
-                }
-            } elseif (!method_exists($resourceModel, $nestedRelation)) {
+            if (!$resourceModel->isRelation($nestedRelation)) {
                 return null;
             }
 
@@ -596,12 +585,6 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         }
 
         foreach ($aggregateDescriptors as $aggregateDescriptor) {
-            if ((float) app()->version() < 8.0) {
-                throw new RuntimeException(
-                    "Aggregate queries are only supported with Laravel 8 and later"
-                );
-            }
-
             if (!$relationModelClass = $this->getRelationModelClass($aggregateDescriptor['relation'])) {
                 continue;
             }

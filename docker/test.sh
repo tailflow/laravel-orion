@@ -5,30 +5,7 @@ LARAVEL_VERSION="${LARAVEL_VERSION:-^12.0}"
 DATABASE="${DATABASE:-sqlite}"
 
 composer validate
-composer remove laravel/boost --dev --no-update
-
-case "${LARAVEL_VERSION}" in
-  ^8.0|^9.0|^10.0)
-    PHPUNIT_VERSION="^9.0"
-    DBAL_VERSION="^3.0"
-    ;;
-  *)
-    PHPUNIT_VERSION="^11.0"
-    DBAL_VERSION="^4.0"
-    ;;
-esac
-
-COMPOSER_NO_SECURITY_BLOCKING=1 composer update \
-  --with "illuminate/contracts=${LARAVEL_VERSION}" \
-  --with "phpunit/phpunit=${PHPUNIT_VERSION}" \
-  --with "doctrine/dbal=${DBAL_VERSION}" \
-  --prefer-dist --no-progress
-
-case "${LARAVEL_VERSION}" in
-  ^8.0|^9.0|^10.0|^11.0|^12.0|^13.0)
-    vendor/bin/phpunit -c phpunit.xml.dist --migrate-configuration
-    ;;
-esac
+composer update --with "illuminate/contracts=${LARAVEL_VERSION}" --prefer-dist --no-progress
 
 case "${DATABASE}" in
   sqlite)

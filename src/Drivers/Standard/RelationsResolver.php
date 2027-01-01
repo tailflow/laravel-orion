@@ -191,11 +191,7 @@ class RelationsResolver implements \Orion\Contracts\RelationsResolver
             }
         }
 
-        if ((float) app()->version() >= 8.0) {
-            return $resourceModel->isRelation($relationName);
-        }
-
-        return method_exists($resourceModel, $relationName);
+        return $resourceModel->isRelation($relationName);
     }
 
     /**
@@ -266,12 +262,7 @@ class RelationsResolver implements \Orion\Contracts\RelationsResolver
      */
     public function relationForeignKeyFromRelationInstance(Relation $relationInstance): string
     {
-        $laravelVersion = (float) app()->version();
-
-        return $laravelVersion > 5.7 || get_class(
-            $relationInstance
-        ) === HasOne::class ? $relationInstance->getQualifiedForeignKeyName(
-        ) : $relationInstance->getQualifiedForeignKey();
+        return $relationInstance->getQualifiedForeignKeyName();
     }
 
     /**

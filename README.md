@@ -17,7 +17,7 @@ Documentation can be found on the [website](https://orion.tailflow.org).
 
 ## Developing With AI Agents
 
-[Laravel Boost](https://laravel.com/docs/boost) is available to contributors on PHP 8.2+ with Laravel 12 or 13. It is a development dependency and is never installed in projects that use Orion.
+[Laravel Boost](https://laravel.com/docs/boost) is available to contributors. It is a development dependency and is never installed in projects that use Orion.
 
 ```shell
 composer update
@@ -27,8 +27,6 @@ composer boost
 `composer boost` asks which coding agents you use, then generates their MCP configuration, guidelines and skills. Git ignores these files, except `AGENTS.md`. To change the guidance, edit `.ai/guidelines/orion.md` or the rules in `.ai/rules`, run `composer boost` again, and commit `AGENTS.md` with your change.
 
 New Amp orbs run `.agents/setup`, which installs PHP, the dependencies and Boost automatically.
-
-To work with an older PHP or Laravel version, run `composer remove laravel/boost --dev --no-update` first and leave that change out of your commit.
 
 ## Supported By
 

@@ -44,16 +44,16 @@ Name a trait in `src/Concerns` by what it does: `Handles*` for operations and fl
 
 ## Supported Versions
 
-- Code in `src/` must run on PHP 8.0 and up with Laravel 8 through 13. The installed versions, and the documentation `search-docs` returns, are newer than the oldest supported ones.
-- Do not use syntax that PHP 8.0 cannot parse in `src/`, such as enums, readonly properties, intersection types, the `never` return type, or first-class callable syntax.
-- Before you use a Laravel API in `src/`, confirm that it exists in Laravel 8. When versions differ, branch inline with `(float) app()->version() >= 8.0`. Use `version_compare()` for a minor version of 10 or higher, because `12.23` is less than `12.9` as a float.
+- Code in `src/` must run on PHP 8.2 and up with Laravel 12.23 through 13. The installed versions, and the documentation `search-docs` returns, are newer than the oldest supported ones.
+- Do not use syntax that PHP 8.2 cannot parse in `src/`, such as typed class constants.
+- Before you use a Laravel API in `src/`, confirm that it exists in Laravel 12.23. When versions differ, branch inline with `version_compare(app()->version(), '13.0.0', '>=')`. Do not compare versions as floats, because `12.23` is less than `12.9` as a float.
 
 ## Running Tests
 
-- A plain `composer update` installs a PHPUnit version that cannot run this suite. Amp's `.agents/setup` installs PHPUnit 11 instead. With PHPUnit 11, run `DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit` in the repository.
+- Run `DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit` in the repository. The suite needs PHPUnit 11, because PHPUnit 12 ignores `/** @test */`.
 - SQL differs between databases. When you change `QueryBuilder`, also run the suite on MySQL and PostgreSQL.
 - Run `docker/run-cell.sh 8.4 '^13.0' sqlite` to run the suite in a container. The arguments are the PHP version, the Laravel constraint, and `sqlite`, `mysql` or `pgsql`.
-- Without Docker, run `LARAVEL_VERSION=^13.0 DATABASE=sqlite bash docker/test.sh`. This removes Boost and edits `composer.json` and `phpunit.xml.dist`, so run it in a copy of the repository.
+- Without Docker, run `LARAVEL_VERSION=^13.0 DATABASE=sqlite bash docker/test.sh`. This updates `vendor`, so run it in a copy of the repository.
 
 ## Compatibility and Delivery
 

@@ -26,7 +26,7 @@ install_php() {
 }
 
 install_dependencies() {
-  composer update --with 'phpunit/phpunit:^11.0' --prefer-dist --no-interaction --no-progress --quiet
+  composer update --prefer-dist --no-interaction --no-progress --quiet
 }
 
 install_boost() {

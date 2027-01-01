@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Specs\Builders\Components\Model;
 
-use Doctrine\DBAL\Exception;
-use Doctrine\DBAL\Schema\Column;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Orion\Specs\Builders\Components\ModelComponentBuilder;
@@ -18,7 +16,6 @@ class BaseModelComponentBuilder extends ModelComponentBuilder
     /**
      * @param Model $resourceModel
      * @return Component
-     * @throws Exception
      */
     public function build(Model $resourceModel): Component
     {
@@ -40,7 +37,6 @@ class BaseModelComponentBuilder extends ModelComponentBuilder
      * @param Model $resourceModel
      * @param array $excludedColumns
      * @return array
-     * @throws Exception
      */
     protected function getPropertiesFromSchema(Model $resourceModel, array $excludedColumns = []): array
     {

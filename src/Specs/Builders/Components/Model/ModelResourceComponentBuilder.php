@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Specs\Builders\Components\Model;
 
-use Doctrine\DBAL\Exception;
-use Doctrine\DBAL\Schema\Column;
 use Illuminate\Database\Eloquent\Model;
 use Orion\Specs\Builders\Components\ModelComponentBuilder;
 use Orion\ValueObjects\Specs\ModelResourceComponent;
@@ -15,7 +13,6 @@ class ModelResourceComponentBuilder extends ModelComponentBuilder
     /**
      * @param Model $resourceModel
      * @return ModelResourceComponent
-     * @throws Exception
      */
     public function build(Model $resourceModel): ModelResourceComponent
     {
@@ -40,7 +37,6 @@ class ModelResourceComponentBuilder extends ModelComponentBuilder
     /**
      * @param Model $resourceModel
      * @return array
-     * @throws Exception
      */
     protected function getPropertiesFromSchema(Model $resourceModel): array
     {
