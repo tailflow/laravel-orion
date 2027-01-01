@@ -43,6 +43,24 @@ class HasManyRelationStandardIndexOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_relation_resources_with_controller_policies(): void
+    {
+        $company = factory(Company::class)->create();
+        $teams = factory(Team::class)->times(5)->create(['company_id' => $company->id]);
+
+        Gate::policy(Company::class, RedPolicy::class);
+        Gate::policy(Team::class, RedPolicy::class);
+
+        $response = $this->get("/api/companies_with_policy/{$company->id}/teams");
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator($teams, "companies_with_policy/{$company->id}/teams")
+        );
+        $this->assertUnauthorizedResponse($this->get("/api/companies/{$company->id}/teams"));
+    }
+
+    /** @test */
     public function getting_a_list_of_relation_resources_when_authorized(): void
     {
         $company = factory(Company::class)->create();
