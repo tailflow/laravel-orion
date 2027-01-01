@@ -6,22 +6,23 @@ DATABASE="${DATABASE:-sqlite}"
 
 composer validate
 composer remove laravel/boost --dev --no-update
-composer update --with "illuminate/contracts=${LARAVEL_VERSION}" --prefer-dist --no-progress
 
 case "${LARAVEL_VERSION}" in
-  ^8.0|^9.0|^10.0|^11.0|^12.0|^13.0)
-    composer require --dev "laravel/legacy-factories" --prefer-dist --no-progress -W
+  ^8.0|^9.0|^10.0)
+    PHPUNIT_VERSION="^9.0"
+    DBAL_VERSION="^3.0"
+    ;;
+  *)
+    PHPUNIT_VERSION="^11.0"
+    DBAL_VERSION="^4.0"
     ;;
 esac
 
-case "${LARAVEL_VERSION}" in
-  ^8.0|^9.0|^10.0|^11.0|^12.0)
-    composer update --with "phpunit/phpunit=^9.0" --prefer-dist --no-progress
-    ;;
-  ^13.0)
-    composer update --with "phpunit/phpunit=^11.0" --prefer-dist --no-progress
-    ;;
-esac
+COMPOSER_NO_SECURITY_BLOCKING=1 composer update \
+  --with "illuminate/contracts=${LARAVEL_VERSION}" \
+  --with "phpunit/phpunit=${PHPUNIT_VERSION}" \
+  --with "doctrine/dbal=${DBAL_VERSION}" \
+  --prefer-dist --no-progress
 
 case "${LARAVEL_VERSION}" in
   ^8.0|^9.0|^10.0|^11.0|^12.0|^13.0)
