@@ -21,12 +21,14 @@ trait HandlesRelationManyToManyOperations
      * Attach resource to the relation in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return JsonResponse|Response
      * @throws Exception
      */
-    public function attach(Request $request, int|string $parentKey): JsonResponse|Response
+    public function attach(Request $request, ...$args): JsonResponse|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runAttachOperation($request, $parentKey);
@@ -264,12 +266,14 @@ trait HandlesRelationManyToManyOperations
      * Detach resource to the relation in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return JsonResponse|Response
      * @throws Exception
      */
-    public function detach(Request $request, int|string $parentKey): JsonResponse|Response
+    public function detach(Request $request, ...$args): JsonResponse|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runDetachOperation($request, $parentKey);
@@ -390,12 +394,14 @@ trait HandlesRelationManyToManyOperations
      * Sync relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return JsonResponse|Response
      * @throws Exception
      */
-    public function sync(Request $request, int|string $parentKey): JsonResponse|Response
+    public function sync(Request $request, ...$args): JsonResponse|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runSyncOperation($request, $parentKey);
@@ -430,7 +436,7 @@ trait HandlesRelationManyToManyOperations
             $request,
             $parentEntity,
             $this->retrieve($request, 'resources'),
-            $request->get('detaching', true)
+            $request->boolean('detaching', true)
         );
 
         $afterHookResult = $this->afterSync($request, $parentEntity, $syncResult);
@@ -519,12 +525,14 @@ trait HandlesRelationManyToManyOperations
      * Toggle relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return JsonResponse|Response
      * @throws Exception
      */
-    public function toggle(Request $request, int|string $parentKey): JsonResponse|Response
+    public function toggle(Request $request, ...$args): JsonResponse|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runToggleOperation($request, $parentKey);
@@ -639,13 +647,15 @@ trait HandlesRelationManyToManyOperations
      * Update relation resource pivot in a transaction-safe wqy.
      *
      * @param Request $request
-     * @param int|string $parentKey
-     * @param int|string $relatedKey
+     * @param array<int, mixed> $args
      * @return JsonResponse|Response
      * @throws Exception
      */
-    public function updatePivot(Request $request, int|string $parentKey, int|string $relatedKey): JsonResponse|Response
+    public function updatePivot(Request $request, ...$args): JsonResponse|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runUpdatePivotOperation($request, $parentKey, $relatedKey);
@@ -683,7 +693,7 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
 
-        $updateResult = $this->performUpdatePivot($request, $parentEntity, $relatedKey, $request->get('pivot', []));
+        $updateResult = $this->performUpdatePivot($request, $parentEntity, $relatedKey, $request->input('pivot', []));
 
         $afterHookResult = $this->afterUpdatePivot($request, $parentEntity, $updateResult);
         if ($this->hookResponds($afterHookResult)) {

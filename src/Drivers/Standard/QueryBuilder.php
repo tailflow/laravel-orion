@@ -6,6 +6,7 @@ namespace Orion\Drivers\Standard;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -61,6 +62,9 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         $actionMethod = $request->route()->getActionMethod();
 
         if (!$this->intermediateMode) {
+            $this->applyIncludesToQuery($query, $request);
+            $this->applyAggregatesToQuery($query, $request);
+
             if (in_array($actionMethod, ['index', 'search', 'show'])) {
                 if ($actionMethod === 'search') {
                     $this->applyScopesToQuery($query, $request);
@@ -70,9 +74,6 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 }
                 $this->applySoftDeletesToQuery($query, $request);
             }
-
-            $this->applyIncludesToQuery($query, $request);
-            $this->applyAggregatesToQuery($query, $request);
         }
 
         return $query;
@@ -87,7 +88,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
     public function applyScopesToQuery($query, Request $request): void
     {
         $this->paramsValidator->validateScopes($request);
-        $scopeDescriptors = $request->get('scopes', []);
+        $scopeDescriptors = $request->input('scopes', []);
 
         foreach ($scopeDescriptors as $scopeDescriptor) {
             $query->{$scopeDescriptor['name']}(...Arr::get($scopeDescriptor, 'parameters', []));
@@ -107,7 +108,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         if (!$filterDescriptors && !$this->intermediateMode) {
             $this->paramsValidator->validateFilters($request);
 
-            $filterDescriptors = $request->get('filters', []);
+            $filterDescriptors = $request->input('filters', []);
         }
 
         foreach ($filterDescriptors as $filterDescriptor) {
@@ -184,8 +185,17 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         $query,
         bool $or = false
     ) {
+        /** @var Model $resourceModel */
+        $resourceModel = (new $this->resourceModelClass);
+
+        $dateCasts = collect($resourceModel->getCasts())->filter(function(string $type) {
+            return in_array($type, ['date', 'datetime']);
+        })->keys()->toArray();
+
+        $dateFields = array_merge($resourceModel->getDates(), $dateCasts);
+
         $treatAsDateField = $filterDescriptor['value'] !== null &&
-            in_array($filterDescriptor['field'], (new $this->resourceModelClass)->getDates(), true);
+            in_array($filterDescriptor['field'], $dateFields , true);
 
         if ($treatAsDateField && Carbon::parse($filterDescriptor['value'])->toTimeString() === '00:00:00') {
             $constraint = 'whereDate';
@@ -361,7 +371,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
      */
     public function applySearchingToQuery($query, Request $request): void
     {
-        if (!$requestedSearchDescriptor = $request->get('search')) {
+        if (!$requestedSearchDescriptor = $request->input('search')) {
             return;
         }
 
@@ -397,7 +407,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                                 /**
                                  * @var Builder $relationQuery
                                  */
-                                if (!$caseSensitive) {
+                                if ($this->usesCaseInsensitiveLikeSearch($caseSensitive)) {
                                     return $relationQuery->whereRaw(
                                         "lower({$qualifiedRelationFieldName}) like lower(?)",
                                         ['%'.$requestedSearchString.'%']
@@ -414,7 +424,9 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                     } else {
                         $qualifiedFieldName = $this->getQualifiedFieldName($searchable);
 
-                        if (!$caseSensitive) {
+                        if ($this->usesFullTextSearchStrategy()) {
+                            $whereQuery->orWhereFullText($qualifiedFieldName, $requestedSearchString);
+                        } elseif ($this->usesCaseInsensitiveLikeSearch($caseSensitive)) {
                             $whereQuery->orWhereRaw(
                                 "lower({$qualifiedFieldName}) like lower(?)",
                                 ['%'.$requestedSearchString.'%']
@@ -433,6 +445,23 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
     }
 
     /**
+     * @param bool $caseSensitive
+     * @return bool
+     */
+    protected function usesCaseInsensitiveLikeSearch(bool $caseSensitive): bool
+    {
+        return !$caseSensitive || $this->usesFullTextSearchStrategy();
+    }
+
+    /**
+     * @return bool
+     */
+    protected function usesFullTextSearchStrategy(): bool
+    {
+        return $this->searchBuilder->searchStrategy() === 'fulltext';
+    }
+
+    /**
      * Apply sorting to the given query builder based on the "sort" query parameter.
      *
      * @param Builder $query
@@ -441,7 +470,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
     public function applySortingToQuery($query, Request $request): void
     {
         $this->paramsValidator->validateSort($request);
-        $sortableDescriptors = $request->get('sort', []);
+        $sortableDescriptors = $request->input('sort', []);
 
         foreach ($sortableDescriptors as $sortable) {
             $sortableField = $sortable['field'];
@@ -541,7 +570,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 );
             }
 
-            $aggregateDescriptors = $aggregateDescriptors->merge($request->get('aggregates', []));
+            $aggregateDescriptors = $aggregateDescriptors->merge($request->input('aggregates', []));
         }
 
         foreach ($aggregateDescriptors as $aggregateDescriptor) {
@@ -598,7 +627,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
         if (!$includeDescriptors) {
             $this->paramsValidator->validateIncludes($request);
 
-            $requestedIncludeDescriptors = collect($request->get('includes', []));
+            $requestedIncludeDescriptors = collect($request->input('includes', []));
 
             $includeDescriptors = collect($this->relationsResolver->requestedRelations($request))
                 ->map(function ($include) use ($requestedIncludeDescriptors) {

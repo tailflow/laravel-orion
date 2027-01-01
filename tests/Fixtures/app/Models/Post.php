@@ -33,6 +33,7 @@ class Post extends Model
         'meta' => 'array',
         'options' => 'array',
         'stars' => 'float',
+        'publish_at' => 'datetime',
     ];
 
     /**
@@ -80,6 +81,13 @@ class Post extends Model
     public function scopePublishedAt(Builder $query, string $dateTime): Builder
     {
         return $query->where('publish_at', $dateTime);
+    }
+
+    public function scopeOrderComments(Builder $query, string $direction = 'asc'): Builder
+    {
+        return $query->with(['comments' => function (MorphMany $query) use ($direction) {
+            $query->orderBy('created_at', $direction);
+        }]);
     }
 
     public function scopeWithMeta(Builder $query): Builder

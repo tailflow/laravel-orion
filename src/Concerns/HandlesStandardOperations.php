@@ -62,12 +62,16 @@ trait HandlesStandardOperations
      */
     protected function buildIndexFetchQuery(Request $request): Builder
     {
-        $filters = collect($request->get('filters', []))
+        $filters = collect($request->input('filters', []))
             ->map(function (array $filterDescriptor) use ($request) {
                 return $this->beforeFilterApplied($request, $filterDescriptor);
             })->toArray();
 
-        $request->request->add(['filters' => $filters]);
+        if ($request->isJson()) {
+            $request->json()->set('filters', $filters);
+        } else {
+            $request->request->set('filters', $filters);
+        }
 
         return $this->buildFetchQuery($request);
     }
@@ -330,13 +334,15 @@ trait HandlesStandardOperations
      * Fetches resource.
      *
      * @param Request $request
-     * @param int|string $key
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws BindingResolutionException
      */
-    public function show(Request $request, int|string $key): Resource|Response
+    public function show(Request $request, ...$args): Resource|Response
     {
         $query = $this->buildShowFetchQuery($request);
+
+        $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
         $beforeHookResult = $this->beforeShow($request, $key);
         if ($this->hookResponds($beforeHookResult)) {
@@ -439,12 +445,14 @@ trait HandlesStandardOperations
      * Update a resource in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $key
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function update(Request $request, int|string $key): Resource|Response
+    public function update(Request $request, ...$args): Resource|Response
     {
+        $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runUpdateOperation($request, $key);
@@ -610,12 +618,14 @@ trait HandlesStandardOperations
      * Deletes a resource.
      *
      * @param Request $request
-     * @param int|string $key
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function destroy(Request $request, int|string $key): Resource|Response
+    public function destroy(Request $request, ...$args): Resource|Response
     {
+        $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runDestroyOperation($request, $key);
@@ -777,12 +787,14 @@ trait HandlesStandardOperations
      * Restore previously deleted resource in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $key
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function restore(Request $request, int|string $key): Resource|Response
+    public function restore(Request $request, ...$args): Resource|Response
     {
+        $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runRestoreOperation($request, $key);

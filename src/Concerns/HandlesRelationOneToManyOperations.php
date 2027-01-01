@@ -19,12 +19,14 @@ trait HandlesRelationOneToManyOperations
      * Associates resource with another resource in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function associate(Request $request, int|string $parentKey): Resource|Response
+    public function associate(Request $request, ...$args): Resource|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runAssociateOperation($request, $parentKey);
@@ -49,7 +51,7 @@ trait HandlesRelationOneToManyOperations
         $parentEntity = $this->runAssociateParentFetchQuery($request, $parentQuery, $parentKey);
 
         $query = $this->buildAssociateFetchQuery($request, $parentEntity);
-        $entity = $this->runAssociateFetchQuery($request, $query, $parentEntity, $request->get('related_key'));
+        $entity = $this->runAssociateFetchQuery($request, $query, $parentEntity, $request->input('related_key'));
 
         $beforeHookResult = $this->beforeAssociate($request, $parentEntity, $entity);
         if ($this->hookResponds($beforeHookResult)) {
@@ -61,7 +63,7 @@ trait HandlesRelationOneToManyOperations
 
         $this->performAssociate($request, $parentEntity, $entity);
 
-        $entity = $this->runAssociateFetchQuery($request, $query, $parentEntity, $request->get('related_key'));
+        $entity = $this->runAssociateFetchQuery($request, $query, $parentEntity, $request->input('related_key'));
 
         $afterHookResult = $this->afterAssociate($request, $parentEntity, $entity);
         if ($this->hookResponds($afterHookResult)) {
@@ -172,13 +174,15 @@ trait HandlesRelationOneToManyOperations
      * Disassociates resource from another resource in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
-     * @param int|string|null $relatedKey
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function dissociate(Request $request, int|string $parentKey, int|string|null $relatedKey): Resource|Response
+    public function dissociate(Request $request, ...$args): Resource|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runDissociateOperation($request, $parentKey, $relatedKey);

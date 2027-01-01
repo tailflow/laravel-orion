@@ -17,12 +17,14 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Orion\Concerns\BuildsResponses;
 use Orion\Concerns\HandlesAuthorization;
+use Orion\Concerns\HandlesRouteDiscovery;
 use Orion\Concerns\HandlesTransactions;
 use Orion\Concerns\InteractsWithBatchResources;
 use Orion\Concerns\InteractsWithHooks;
 use Orion\Concerns\InteractsWithSoftDeletes;
 use Orion\Contracts\AppendsResolver;
 use Orion\Contracts\ComponentsResolver;
+use Orion\Contracts\KeyResolver;
 use Orion\Contracts\Paginator;
 use Orion\Contracts\ParamsValidator;
 use Orion\Contracts\QueryBuilder;
@@ -42,6 +44,7 @@ abstract class BaseController extends \Illuminate\Routing\Controller
         InteractsWithSoftDeletes,
         InteractsWithBatchResources,
         BuildsResponses,
+        HandlesRouteDiscovery,
         HandlesTransactions;
 
     abstract public function model(): string;
@@ -55,6 +58,11 @@ abstract class BaseController extends \Illuminate\Routing\Controller
     protected ?string $resource = null;
 
     protected ?string $collectionResource = null;
+
+    /**
+     * @var string $searchStrategy
+     */
+    protected $searchStrategy = 'like';
 
     /**
      * @var ComponentsResolver $componentsResolver
@@ -75,6 +83,11 @@ abstract class BaseController extends \Illuminate\Routing\Controller
      * @var AppendsResolver $appendsResolver
      */
     protected AppendsResolver $appendsResolver;
+
+    /**
+     * @var KeyResolver $keyResolver
+     */
+    protected $keyResolver;
 
     /**
      * @var Paginator $paginator
@@ -144,6 +157,7 @@ abstract class BaseController extends \Illuminate\Routing\Controller
             SearchBuilder::class,
             [
                 'searchableBy' => $this->searchableBy(),
+                'searchStrategy' => $this->searchStrategy(),
             ]
         );
         $this->queryBuilder = App::makeWith(
@@ -156,6 +170,7 @@ abstract class BaseController extends \Illuminate\Routing\Controller
                 'intermediateMode' => $this instanceof RelationController,
             ]
         );
+        $this->keyResolver = App::make(KeyResolver::class);
 
         $this->resolveComponents();
         $this->bindComponents();
@@ -295,6 +310,18 @@ abstract class BaseController extends \Illuminate\Routing\Controller
     public function searchableBy(): array
     {
         return [];
+    }
+
+    /**
+     * Strategy used by the search operation.
+     *
+     * Supported values: like, fulltext.
+     *
+     * @return string
+     */
+    public function searchStrategy(): string
+    {
+        return $this->searchStrategy;
     }
 
     /**
@@ -533,6 +560,25 @@ abstract class BaseController extends \Illuminate\Routing\Controller
     public function setAppendsResolver(AppendsResolver $appendsResolver): self
     {
         $this->appendsResolver = $appendsResolver;
+
+        return $this;
+    }
+
+    /**
+     * @return KeyResolver
+     */
+    public function getKeyResolver(): KeyResolver
+    {
+        return $this->keyResolver;
+    }
+
+    /**
+     * @param KeyResolver $keyResolver
+     * @return $this
+     */
+    public function setKeyResolver(KeyResolver $keyResolver): self
+    {
+        $this->keyResolver = $keyResolver;
 
         return $this;
     }

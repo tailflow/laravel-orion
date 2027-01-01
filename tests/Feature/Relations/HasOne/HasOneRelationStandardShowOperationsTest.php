@@ -67,7 +67,6 @@ class HasOneRelationStandardShowOperationsTest extends TestCase
         $this->assertResourceShown($response, $trashedPostMeta);
     }
 
-
     /** @test */
     public function getting_a_single_transformed_relation_resource(): void
     {

@@ -22,12 +22,14 @@ trait HandlesRelationStandardBatchOperations
      * Create a batch of new relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return CollectionResource|AnonymousResourceCollection|Response
      * @throws Exception
      */
-    public function batchStore(Request $request, int|string $parentKey): CollectionResource|AnonymousResourceCollection|Response
+    public function batchStore(Request $request, ...$args): CollectionResource|AnonymousResourceCollection|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runBatchStoreOperation($request, $parentKey);
@@ -175,12 +177,14 @@ trait HandlesRelationStandardBatchOperations
      * Updates a batch of relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return CollectionResource|AnonymousResourceCollection|Response
      * @throws Exception
      */
-    public function batchUpdate(Request $request, int|string $parentKey): CollectionResource|AnonymousResourceCollection|Response
+    public function batchUpdate(Request $request, ...$args): CollectionResource|AnonymousResourceCollection|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runBatchUpdateOperation($request, $parentKey);
@@ -378,12 +382,14 @@ trait HandlesRelationStandardBatchOperations
      * Deletes a batch of relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return CollectionResource|AnonymousResourceCollection|Response
      * @throws Exception
      */
-    public function batchDestroy(Request $request, int|string $parentKey): CollectionResource|AnonymousResourceCollection|Response
+    public function batchDestroy(Request $request, ...$args): CollectionResource|AnonymousResourceCollection|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runBatchDestroyOperation($request, $parentKey);
@@ -551,12 +557,14 @@ trait HandlesRelationStandardBatchOperations
      * Restores a batch of relation resources in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return CollectionResource|AnonymousResourceCollection|Response
      * @throws Exception
      */
-    public function batchRestore(Request $request, int|string $parentKey): CollectionResource|AnonymousResourceCollection|Response
+    public function batchRestore(Request $request, ...$args): CollectionResource|AnonymousResourceCollection|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runBatchRestoreOperation($request, $parentKey);

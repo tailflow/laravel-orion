@@ -35,14 +35,14 @@ trait HandlesRelationStandardOperations
      * Fetch the list of relation resources.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return CollectionResource|AnonymousResourceCollection|Response
      * @throws BindingResolutionException
      */
-    public function index(
-        Request $request,
-        int|string $parentKey
-    ): CollectionResource|AnonymousResourceCollection|Response {
+    public function index(Request $request, ...$args): CollectionResource|AnonymousResourceCollection|Response
+    {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         $parentQuery = $this->buildIndexParentFetchQuery($request, $parentKey);
         $parentEntity = $this->runIndexParentFetchQuery($request, $parentQuery, $parentKey);
 
@@ -159,12 +159,16 @@ trait HandlesRelationStandardOperations
      */
     protected function buildIndexFetchQuery(Request $request, Model $parentEntity): Relation
     {
-        $filters = collect($request->get('filters', []))
+        $filters = collect($request->input('filters', []))
             ->map(function (array $filterDescriptor) use ($request, $parentEntity) {
                 return $this->beforeFilterApplied($request, $parentEntity, $filterDescriptor);
             })->toArray();
 
-        $request->request->add(['filters' => $filters]);
+        if ($request->isJson()) {
+            $request->json()->set('filters', $filters);
+        } else {
+            $request->request->set('filters', $filters);
+        }
 
         return $this->buildRelationFetchQuery($request, $parentEntity);
     }
@@ -262,12 +266,14 @@ trait HandlesRelationStandardOperations
      * Create new relation resource.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws Exception
      */
-    public function store(Request $request, int|string $parentKey): Resource|Response
+    public function store(Request $request, ...$args): Resource|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runStoreOperation($request, $parentKey);
@@ -325,7 +331,7 @@ trait HandlesRelationStandardOperations
             $parentEntity,
             $entity,
             $attributes,
-            $request->get('pivot', [])
+            $request->input('pivot', [])
         );
 
         $query = $this->buildStoreFetchQuery($request, $parentEntity);
@@ -520,13 +526,15 @@ trait HandlesRelationStandardOperations
      * Fetch a relation resource.
      *
      * @param Request $request
-     * @param int|string $parentKey
-     * @param int|string|null $relatedKey
+     * @param array<int, mixed> $args
      * @return Resource|Response
      * @throws BindingResolutionException
      */
-    public function show(Request $request, int|string $parentKey, string|int|null $relatedKey = null): Resource|Response
+    public function show(Request $request, ...$args): Resource|Response
     {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         $parentQuery = $this->buildShowParentFetchQuery($request, $parentKey);
         $parentEntity = $this->runShowParentFetchQuery($request, $parentQuery, $parentKey);
 
@@ -718,16 +726,16 @@ trait HandlesRelationStandardOperations
      * Update a relation resource in a transaction-safe way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @param int|string|null $relatedKey
      * @return Resource|Response
      * @throws Exception
      */
-    public function update(
-        Request $request,
-        string|int $parentKey,
-        string|int|null $relatedKey = null
-    ): Resource|Response {
+    public function update(Request $request, ...$args): Resource|Response
+    {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runUpdateOperation($request, $parentKey, $relatedKey);
@@ -781,7 +789,7 @@ trait HandlesRelationStandardOperations
             $parentEntity,
             $entity,
             $attributes,
-            $request->get('pivot', [])
+            $request->input('pivot', [])
         );
 
         $entity = $this->refreshUpdatedEntity($request, $parentEntity, $relatedKey);
@@ -954,16 +962,16 @@ trait HandlesRelationStandardOperations
      * Delete a relation resource.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @param int|string|null $relatedKey
      * @return Resource|Response
      * @throws Exception
      */
-    public function destroy(
-        Request $request,
-        int|string $parentKey,
-        int|string|null $relatedKey = null
-    ): Resource|Response {
+    public function destroy(Request $request, ...$args): Resource|Response
+    {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runDestroyOperation($request, $parentKey, $relatedKey);
@@ -1155,16 +1163,16 @@ trait HandlesRelationStandardOperations
      * Restores a previously deleted relation resource in a transaction-save way.
      *
      * @param Request $request
-     * @param int|string $parentKey
+     * @param array<int, mixed> $args
      * @param int|string|null $relatedKey
      * @return Resource|Response
      * @throws Exception
      */
-    public function restore(
-        Request $request,
-        int|string $parentKey,
-        int|string|null $relatedKey = null
-    ): Resource|Response {
+    public function restore(Request $request, ...$args): Resource|Response
+    {
+        $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
+        $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
+
         try {
             $this->startTransaction();
             $result = $this->runRestoreOperation($request, $parentKey, $relatedKey);

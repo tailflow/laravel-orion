@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\App;
 use Mockery;
 use Orion\Drivers\Standard\AppendsResolver;
 use Orion\Drivers\Standard\ComponentsResolver;
+use Orion\Drivers\Standard\KeyResolver;
 use Orion\Drivers\Standard\Paginator;
 use Orion\Drivers\Standard\ParamsValidator;
 use Orion\Drivers\Standard\QueryBuilder;
@@ -24,13 +25,13 @@ use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Repositories\PostBaseRepository;
 use Orion\Tests\Unit\Http\Controllers\Stubs\BaseControllerStub;
+use Orion\Tests\Unit\Http\Controllers\Stubs\BaseControllerStubWithFulltextSearchStrategy;
 use Orion\Tests\Unit\Http\Controllers\Stubs\BaseControllerStubWithoutComponents;
 use Orion\Tests\Unit\Http\Controllers\Stubs\BaseControllerStubWithWhitelistedFieldsAndRelations;
 use Orion\Tests\Unit\TestCase;
 
 class BaseControllerTest extends TestCase
 {
-
     /** @test */
     public function dependencies_are_resolved_correctly(): void
     {
@@ -41,6 +42,7 @@ class BaseControllerTest extends TestCase
         $fakePaginator = new Paginator(15, null);
         $fakeSearchBuilder = new SearchBuilder([]);
         $fakeQueryBuilder = new QueryBuilder(Post::class, $fakeParamsValidator, $fakeRelationsResolver, $fakeSearchBuilder);
+        $fakeKeyResolver = new KeyResolver();
 
         App::shouldReceive('makeWith')->with(
             \Orion\Contracts\ComponentsResolver::class,
@@ -88,6 +90,7 @@ class BaseControllerTest extends TestCase
             \Orion\Contracts\SearchBuilder::class,
             [
                 'searchableBy' => ['test_searchable_field'],
+                'searchStrategy' => 'like',
             ]
         )->once()->andReturn($fakeSearchBuilder);
 
@@ -102,6 +105,10 @@ class BaseControllerTest extends TestCase
             ]
         )->once()->andReturn($fakeQueryBuilder);
 
+        App::shouldReceive('make')->with(
+            \Orion\Contracts\KeyResolver::class,
+        )->once()->andReturn($fakeKeyResolver);
+
         $stub = new BaseControllerStubWithWhitelistedFieldsAndRelations();
         $this->assertEquals($fakeComponentsResolver, $stub->getComponentsResolver());
         $this->assertEquals($fakeParamsValidator, $stub->getParamsValidator());
@@ -109,6 +116,88 @@ class BaseControllerTest extends TestCase
         $this->assertEquals($fakeAppendsResolver, $stub->getAppendsResolver());
         $this->assertEquals($fakePaginator, $stub->getPaginator());
         $this->assertEquals($fakeSearchBuilder, $stub->getSearchBuilder());
+        $this->assertEquals($fakeQueryBuilder, $stub->getQueryBuilder());
+    }
+
+    /** @test */
+    public function fulltext_search_strategy_is_passed_to_query_builder_when_overridden()
+    {
+        $fakeComponentsResolver = new ComponentsResolver(Post::class);
+        $fakeParamsValidator = new ParamsValidator();
+        $fakeRelationsResolver = new RelationsResolver([], []);
+        $fakeAppendsResolver = new AppendsResolver([], []);
+        $fakePaginator = new Paginator(15, null);
+        $fakeSearchBuilder = new SearchBuilder([]);
+        $fakeQueryBuilder = new QueryBuilder(Post::class, $fakeParamsValidator, $fakeRelationsResolver, $fakeSearchBuilder);
+        $fakeKeyResolver = new KeyResolver();
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\ComponentsResolver::class,
+            [
+                'resourceModelClass' => Post::class,
+            ]
+        )->once()->andReturn($fakeComponentsResolver);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\ParamsValidator::class,
+            [
+                'exposedScopes' => ['testScope'],
+                'filterableBy' => ['test_filterable_field'],
+                'sortableBy' => ['test_sortable_field'],
+                'aggregatableBy' => ['test_aggregatable_field'],
+                'includableBy' => ['testRelation', 'testAlwaysIncludedRelation'],
+            ]
+        )->once()->andReturn($fakeParamsValidator);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\RelationsResolver::class,
+            [
+                'includableRelations' => ['testRelation'],
+                'alwaysIncludedRelations' => ['testAlwaysIncludedRelation'],
+            ]
+        )->once()->andReturn($fakeRelationsResolver);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\AppendsResolver::class,
+            [
+                'appends' => ['testAppends'],
+                'alwaysAppends' => ['testAlwaysAppends'],
+            ]
+        )->once()->andReturn($fakeAppendsResolver);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\Paginator::class,
+            [
+                'defaultLimit' => 15,
+                'maxLimit' => null,
+            ]
+        )->once()->andReturn($fakePaginator);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\SearchBuilder::class,
+            [
+                'searchableBy' => ['test_searchable_field'],
+                'searchStrategy' => 'fulltext',
+            ]
+        )->once()->andReturn($fakeSearchBuilder);
+
+        App::shouldReceive('makeWith')->with(
+            \Orion\Contracts\QueryBuilder::class,
+            [
+                'resourceModelClass' => Post::class,
+                'paramsValidator' => $fakeParamsValidator,
+                'relationsResolver' => $fakeRelationsResolver,
+                'searchBuilder' => $fakeSearchBuilder,
+                'intermediateMode' => false,
+            ]
+        )->once()->andReturn($fakeQueryBuilder);
+
+        App::shouldReceive('make')->with(
+            \Orion\Contracts\KeyResolver::class,
+        )->once()->andReturn($fakeKeyResolver);
+
+        $stub = new BaseControllerStubWithFulltextSearchStrategy();
+
         $this->assertEquals($fakeQueryBuilder, $stub->getQueryBuilder());
     }
 

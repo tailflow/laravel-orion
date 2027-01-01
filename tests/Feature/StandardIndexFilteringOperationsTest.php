@@ -683,7 +683,7 @@ class StandardIndexFilteringOperationsTest extends TestCase
     {
         $user = factory(User::class)->create(['name' => 'John Doe']);
         $matchingPost = factory(Post::class)
-            ->create([ 'user_id' => $user->id, ])->fresh();
+            ->create(['user_id' => $user->id])->fresh();
         factory(PostMeta::class)->create(['post_id' => $matchingPost->id, 'name' => 'test']);
 
         factory(Post::class)->create(['publish_at' => Carbon::now()])->fresh();
@@ -710,9 +710,8 @@ class StandardIndexFilteringOperationsTest extends TestCase
     public function getting_a_list_of_resources_filtered_by_identically_named_fields_on_different_nesting_level(): void
     {
         $matchingPost = factory(Post::class)
-            ->create(['title' => 'test' ])->fresh();
+            ->create(['title' => 'test'])->fresh();
         factory(PostMeta::class)->create(['post_id' => $matchingPost->id, 'title' => 'test']);
-
 
         factory(Post::class)->create(['publish_at' => Carbon::now()])->fresh();
 
@@ -732,5 +731,79 @@ class StandardIndexFilteringOperationsTest extends TestCase
             $response,
             $this->makePaginator([$matchingPost], 'posts/search')
         );
+    }
+
+    /** @test */
+    public function filters_rewritten_in_before_filter_applied_take_effect_for_json_requests(): void
+    {
+        $matchingPost = factory(Post::class)->create(['title' => 'match', 'body' => 'no match'])->fresh();
+        factory(Post::class)->create(['title' => 'no match', 'body' => 'match'])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->json(
+            'POST',
+            '/api/posts_before_filter/search',
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $matchingPost->id);
+    }
+
+    /** @test */
+    public function filters_rewritten_in_before_filter_applied_take_effect_for_form_requests(): void
+    {
+        $matchingPost = factory(Post::class)->create(['title' => 'match', 'body' => 'no match'])->fresh();
+        factory(Post::class)->create(['title' => 'no match', 'body' => 'match'])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/posts_before_filter/search',
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $matchingPost->id);
+    }
+
+    /** @test */
+    public function relation_filters_rewritten_in_before_filter_applied_take_effect_for_json_requests(): void
+    {
+        $user = factory(User::class)->create();
+        $matchingPost = factory(Post::class)->create([
+            'user_id' => $user->id, 'title' => 'match', 'body' => 'no match',
+        ])->fresh();
+        factory(Post::class)->create([
+            'user_id' => $user->id, 'title' => 'no match', 'body' => 'match',
+        ])->fresh();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->json(
+            'POST',
+            "/api/users/{$user->id}/posts/search",
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $matchingPost->id);
     }
 }
