@@ -10,8 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\Relations\MorphOneOrMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -1286,8 +1288,19 @@ trait HandlesRelationStandardOperations
         array $attributes,
         array $pivot
     ): void {
+        $relation = $parentEntity->{$this->getRelation()}();
+        $parentKeys = [];
+
+        if ($relation instanceof HasOneOrMany) {
+            $parentKeys[] = $relation->getForeignKeyName();
+        }
+
+        if ($relation instanceof MorphOneOrMany) {
+            $parentKeys[] = $relation->getMorphType();
+        }
+
         $entity->fill(
-            Arr::except($attributes, array_keys($entity->getDirty()))
+            Arr::except($attributes, array_merge($parentKeys, array_keys($entity->getDirty())))
         );
     }
 
