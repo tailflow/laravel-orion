@@ -5,6 +5,7 @@ namespace Orion\Drivers\Standard;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\RelationNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -121,6 +122,10 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
             $filterDescriptors = $request->get('filters', []);
         }
 
+        $baseQuery = $query instanceof Relation ? $query->getBaseQuery() : $query->getQuery();
+        $originalWheres = $baseQuery->wheres;
+        $baseQuery->wheres = [];
+
         foreach ($filterDescriptors as $filterDescriptor) {
             $or = Arr::get($filterDescriptor, 'type', 'and') === 'or';
 
@@ -154,6 +159,14 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 );
             }
         }
+
+        if ($baseQuery->wheres) {
+            $filtersQuery = $baseQuery->forNestedWhere();
+            $filtersQuery->wheres = $baseQuery->wheres;
+            $originalWheres[] = ['type' => 'Nested', 'query' => $filtersQuery, 'boolean' => 'and'];
+        }
+
+        $baseQuery->wheres = $originalWheres;
     }
 
     /**
@@ -350,6 +363,12 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
      */
     public function getRelationModelClass(string $relation): ?string
     {
+        try {
+            $this->relationsResolver->relationInstanceFromParamConstraint($this->resourceModelClass, "{$relation}.*");
+        } catch (RelationNotFoundException $exception) {
+            return null;
+        }
+
         $relations = collect(explode('.', $relation));
 
         $resourceModel = (new $this->resourceModelClass);
@@ -479,7 +498,10 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 /**
                  * @var Relation $relationInstance
                  */
-                $relationInstance = (new $this->resourceModelClass)->{$relation}();
+                $relationInstance = $this->relationsResolver->relationInstanceFromParamConstraint(
+                    $this->resourceModelClass,
+                    $sortableField
+                );
 
                 if ($relationInstance instanceof MorphTo) {
                     continue;

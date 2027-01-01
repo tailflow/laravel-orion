@@ -15,4 +15,9 @@ class UserPostsController extends RelationController
     {
         return ['user'];
     }
+
+    public function filterableBy(): array
+    {
+        return ['title'];
+    }
 }
