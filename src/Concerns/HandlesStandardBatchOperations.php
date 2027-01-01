@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
-use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +12,7 @@ use Illuminate\Support\Collection;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 trait HandlesStandardBatchOperations
 {
@@ -21,7 +21,7 @@ trait HandlesStandardBatchOperations
      *
      * @param Request $request
      * @return CollectionResource|AnonymousResourceCollection|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function batchStore(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
@@ -30,7 +30,7 @@ trait HandlesStandardBatchOperations
             $result = $this->runBatchStoreOperation($request);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -129,7 +129,7 @@ trait HandlesStandardBatchOperations
      *
      * @param Request $request
      * @return CollectionResource|AnonymousResourceCollection|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function batchUpdate(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
@@ -138,7 +138,7 @@ trait HandlesStandardBatchOperations
             $result = $this->runBatchUpdateOperation($request);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -279,7 +279,7 @@ trait HandlesStandardBatchOperations
      *
      * @param Request $request
      * @return CollectionResource|AnonymousResourceCollection|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function batchDestroy(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
@@ -288,7 +288,7 @@ trait HandlesStandardBatchOperations
             $result = $this->runBatchDestroyOperation($request);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -407,7 +407,7 @@ trait HandlesStandardBatchOperations
      *
      * @param Request $request
      * @return CollectionResource|AnonymousResourceCollection|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function batchRestore(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
@@ -416,7 +416,7 @@ trait HandlesStandardBatchOperations
             $result = $this->runBatchRestoreOperation($request);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -426,7 +426,7 @@ trait HandlesStandardBatchOperations
      *
      * @param Request $request
      * @return CollectionResource|AnonymousResourceCollection|Response
-     * @throws Exception
+     * @throws Throwable
      */
     protected function runBatchRestoreOperation(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {

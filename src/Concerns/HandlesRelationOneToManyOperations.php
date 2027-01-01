@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
-use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\Resource;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 trait HandlesRelationOneToManyOperations
 {
@@ -21,7 +21,7 @@ trait HandlesRelationOneToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function associate(Request $request, ...$args): Resource|Response
     {
@@ -32,7 +32,7 @@ trait HandlesRelationOneToManyOperations
             $result = $this->runAssociateOperation($request, $parentKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -176,7 +176,7 @@ trait HandlesRelationOneToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function dissociate(Request $request, ...$args): Resource|Response
     {
@@ -188,7 +188,7 @@ trait HandlesRelationOneToManyOperations
             $result = $this->runDissociateOperation($request, $parentKey, $relatedKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }

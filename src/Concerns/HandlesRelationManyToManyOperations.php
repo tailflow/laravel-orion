@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
-use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Orion\Http\Requests\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 trait HandlesRelationManyToManyOperations
 {
@@ -23,7 +23,7 @@ trait HandlesRelationManyToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return JsonResponse|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function attach(Request $request, ...$args): JsonResponse|Response
     {
@@ -34,7 +34,7 @@ trait HandlesRelationManyToManyOperations
             $result = $this->runAttachOperation($request, $parentKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -268,7 +268,7 @@ trait HandlesRelationManyToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return JsonResponse|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function detach(Request $request, ...$args): JsonResponse|Response
     {
@@ -279,7 +279,7 @@ trait HandlesRelationManyToManyOperations
             $result = $this->runDetachOperation($request, $parentKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -396,7 +396,7 @@ trait HandlesRelationManyToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return JsonResponse|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function sync(Request $request, ...$args): JsonResponse|Response
     {
@@ -407,7 +407,7 @@ trait HandlesRelationManyToManyOperations
             $result = $this->runSyncOperation($request, $parentKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -527,7 +527,7 @@ trait HandlesRelationManyToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return JsonResponse|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function toggle(Request $request, ...$args): JsonResponse|Response
     {
@@ -538,7 +538,7 @@ trait HandlesRelationManyToManyOperations
             $result = $this->runToggleOperation($request, $parentKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -649,7 +649,7 @@ trait HandlesRelationManyToManyOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return JsonResponse|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function updatePivot(Request $request, ...$args): JsonResponse|Response
     {
@@ -661,7 +661,7 @@ trait HandlesRelationManyToManyOperations
             $result = $this->runUpdatePivotOperation($request, $parentKey, $relatedKey);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Unit\Repositories;
 
+use Error;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -46,5 +47,30 @@ class BaseRepositoryTest extends TestCase
         $this->assertDatabaseHas('posts', ['id' => $post->id]);
 
         DB::rollBack();
+    }
+    /** @test */
+    public function rolling_back_when_a_repository_hook_throws_an_error(): void
+    {
+        config(['orion.transactions.enabled' => true]);
+
+        $repository = new class extends BaseRepository {
+            public function model(): string
+            {
+                return Post::class;
+            }
+
+            public function afterStore(Model $entity): static
+            {
+                throw new Error('Store failed.');
+            }
+        };
+
+        try {
+            $repository->store(['title' => 'test post title', 'body' => 'test post body']);
+        } catch (Error $error) {
+            self::assertSame('Store failed.', $error->getMessage());
+        }
+
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
     }
 }

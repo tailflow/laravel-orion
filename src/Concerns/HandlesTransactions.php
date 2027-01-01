@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
-use Exception;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 trait HandlesTransactions
 {
@@ -57,12 +57,12 @@ trait HandlesTransactions
      * Rollback changes made to database and finish
      * database transaction and finally raise an exception
      *
-     * @param Exception $exception
+     * @param Throwable $exception
      * @return void
      *
-     * @throws Exception
+     * @throws Throwable
      */
-    protected function rollbackTransactionAndRaise(Exception $exception): void
+    protected function rollbackTransactionAndRaise(Throwable $exception): void
     {
         $this->rollbackTransaction();
 

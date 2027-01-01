@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Repositories;
 
-use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Orion\Concerns\HandlesTransactions;
@@ -27,7 +26,7 @@ abstract class BaseRepository
      * @param array $attributes
      * @param array $relations
      * @return Model
-     * @throws Exception
+     * @throws Throwable
      */
     public function store(array $attributes, array $relations = []): Model
     {
@@ -55,7 +54,7 @@ abstract class BaseRepository
      * @param Model $entity
      * @param array $attributes
      * @return Model
-     * @throws Exception
+     * @throws Throwable
      */
     public function update(Model $entity, array $attributes): Model
     {
@@ -81,7 +80,7 @@ abstract class BaseRepository
      * @param Model $entity
      * @param bool $force
      * @return Model
-     * @throws Exception
+     * @throws Throwable
      */
     public function destroy(Model $entity, bool $force = false): Model
     {
@@ -103,7 +102,7 @@ abstract class BaseRepository
     /**
      * @param Model $entity
      * @return Model
-     * @throws Exception
+     * @throws Throwable
      */
     public function restore(Model $entity): Model
     {

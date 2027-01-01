@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
-use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +15,7 @@ use Orion\Http\Requests\Request;
 use Orion\Http\Resources\CollectionResource;
 use Orion\Http\Resources\Resource;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 trait HandlesStandardOperations
 {
@@ -152,7 +152,7 @@ trait HandlesStandardOperations
      *
      * @param Request $request
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function store(Request $request): Resource|Response
     {
@@ -161,7 +161,7 @@ trait HandlesStandardOperations
             $result = $this->runStoreOperation($request);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -447,7 +447,7 @@ trait HandlesStandardOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function update(Request $request, ...$args): Resource|Response
     {
@@ -458,7 +458,7 @@ trait HandlesStandardOperations
             $result = $this->runUpdateOperation($request, $key);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -620,7 +620,7 @@ trait HandlesStandardOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function destroy(Request $request, ...$args): Resource|Response
     {
@@ -631,7 +631,7 @@ trait HandlesStandardOperations
             $result = $this->runDestroyOperation($request, $key);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }
@@ -643,7 +643,7 @@ trait HandlesStandardOperations
      * @param int|string $key
      * @return Resource|Response
      * @throws BindingResolutionException
-     * @throws Exception
+     * @throws Throwable
      */
     protected function runDestroyOperation(Request $request, int|string $key): Resource|Response
     {
@@ -741,7 +741,7 @@ trait HandlesStandardOperations
      * Deletes or trashes the given entity from database.
      *
      * @param Model $entity
-     * @throws Exception
+     * @throws Throwable
      */
     protected function performDestroy(Model $entity): void
     {
@@ -789,7 +789,7 @@ trait HandlesStandardOperations
      * @param Request $request
      * @param array<int, mixed> $args
      * @return Resource|Response
-     * @throws Exception
+     * @throws Throwable
      */
     public function restore(Request $request, ...$args): Resource|Response
     {
@@ -800,7 +800,7 @@ trait HandlesStandardOperations
             $result = $this->runRestoreOperation($request, $key);
             $this->commitTransaction();
             return $result;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             $this->rollbackTransactionAndRaise($exception);
         }
     }

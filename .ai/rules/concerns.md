@@ -17,7 +17,7 @@ public function update(Request $request, ...$args): Resource|Response
         $result = $this->runUpdateOperation($request, $key);
         $this->commitTransaction();
         return $result;
-    } catch (Exception $exception) {
+    } catch (Throwable $exception) {
         $this->rollbackTransactionAndRaise($exception);
     }
 }
