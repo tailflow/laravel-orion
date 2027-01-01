@@ -8,7 +8,7 @@ Applications extend Orion's controllers, hooks, drivers and repositories. Treat 
 
 - Find the class in "Where Code Goes" that owns the subject, and add a method there. If the table has no owner for it, ask before you create a class, a directory or an abstraction.
 - Open the closest existing feature and copy its method names, signatures, step order and tests. For a relation operation that is another relation operation, not the standard one.
-- Do not add helper, utility, service, manager or action classes, global functions, or static utility methods. Do not add classes to `src/Helpers`: nothing in the package uses `ArrayHelper`, and the former `RequestHelper` became protected driver methods.
+- Do not add helper, utility, service, manager or action classes, global functions, or static utility methods. Put the code in a protected method of the class that owns the subject.
 - Do not add a config key, controller property or method parameter unless the task needs it.
 - Make the smallest change that does the task. Extend the method that already runs at that point before you add one. If you need more than two or three new methods, look for a simpler design first.
 - Use what Eloquent, PHP types and the existing drivers already tell you. Do not read source code or docblocks at runtime, and do not run extra queries, to guess what a model supports.
