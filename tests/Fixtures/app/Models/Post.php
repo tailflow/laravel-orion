@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Orion\Tests\Fixtures\App\Traits\AppliesDefaultOrder;
 
 class Post extends Model
@@ -71,6 +72,16 @@ class Post extends Model
     public function comments(): MorphMany
     {
         return $this->morphMany(Comment::class, 'commentable');
+    }
+
+    public function getExcerptAttribute(): string
+    {
+        return Str::limit($this->body, 20);
+    }
+
+    public function getSlugAttribute(): string
+    {
+        return Str::slug($this->title);
     }
 
     public function scopePublished(Builder $query): Builder

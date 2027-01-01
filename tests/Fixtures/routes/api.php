@@ -11,6 +11,7 @@ use Orion\Tests\Fixtures\App\Http\Controllers\PostCategoryController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostPostImageController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostPostMetaController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
+use Orion\Tests\Fixtures\App\Http\Controllers\PostsWithAppendsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostUserController;
 use Orion\Tests\Fixtures\App\Http\Controllers\TeamsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserNotificationsController;
@@ -25,6 +26,7 @@ Route::group(['as' => 'api.', 'prefix' => 'api'], function () {
     Orion::resource('users', UsersController::class);
     Orion::resource('comments', CommentsController::class);
     Orion::resource('posts_before_filter', PostsBeforeFilterAppliedController::class);
+    Orion::resource('posts_with_appends', PostsWithAppendsController::class);
 
     Orion::belongsToResource('posts', 'user', PostUserController::class);
     Orion::belongsToResource('posts', 'category', PostCategoryController::class)->withSoftDeletes();

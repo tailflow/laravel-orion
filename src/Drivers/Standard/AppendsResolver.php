@@ -25,9 +25,11 @@ class AppendsResolver implements \Orion\Contracts\AppendsResolver
         $requestedAppendsStr = $request->input('append', '');
         $requestedAppends = explode(',', $requestedAppendsStr);
 
-        $appends = array_unique(array_merge($this->appends, $this->alwaysAppends));
-
-        return array_intersect($appends, $requestedAppends);
+        return array_values(
+            array_unique(
+                array_merge($this->alwaysAppends, array_intersect($this->appends, $requestedAppends))
+            )
+        );
     }
 
     public function appendToEntity(Model $entity, Request $request): Model
