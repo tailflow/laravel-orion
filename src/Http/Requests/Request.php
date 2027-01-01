@@ -3,6 +3,7 @@
 namespace Orion\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 
 class Request extends FormRequest
 {
@@ -14,6 +15,65 @@ class Request extends FormRequest
     public function authorize()
     {
         return true; // authorization is handled in controllers
+    }
+
+    /**
+     * Get the validator instance for the request.
+     *
+     * @return \Illuminate\Contracts\Validation\Validator
+     */
+    protected function getValidatorInstance()
+    {
+        $validator = parent::getValidatorInstance();
+
+        if (method_exists($this, 'inputFileCollisions')) {
+            return $validator;
+        }
+
+        $validator->after(function ($validator) {
+            $keys = ['resources', 'pivot', 'related_key'];
+
+            $replacedKeys = $this->inputKeysReplacedByFiles(
+                Arr::only($this->input(), $keys),
+                Arr::only($this->allFiles(), $keys)
+            );
+
+            foreach ($replacedKeys as $key) {
+                $validator->addFailure($key, 'uploaded');
+            }
+        });
+
+        return $validator;
+    }
+
+    /**
+     * Get the keys of input values that uploaded files replace in the validated data.
+     *
+     * @param array $input
+     * @param array $files
+     * @param string $prefix
+     * @return string[]
+     */
+    protected function inputKeysReplacedByFiles(array $input, array $files, string $prefix = ''): array
+    {
+        $keys = [];
+
+        foreach ($files as $key => $file) {
+            if (blank($input[$key] ?? null)) {
+                continue;
+            }
+
+            if (is_array($input[$key]) && is_array($file)) {
+                $keys = array_merge(
+                    $keys,
+                    $this->inputKeysReplacedByFiles($input[$key], $file, "{$prefix}{$key}.")
+                );
+            } else {
+                $keys[] = "{$prefix}{$key}";
+            }
+        }
+
+        return $keys;
     }
 
     /**
