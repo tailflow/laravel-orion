@@ -730,4 +730,51 @@ class StandardIndexFilteringOperationsTest extends TestCase
             $this->makePaginator([$matchingPost], 'posts/search')
         );
     }
+
+    /** @test */
+    public function getting_a_list_of_resources_filtered_by_field_rewritten_in_hook_with_json_request(): void
+    {
+        $matchingPost = factory(Post::class)->create(['title' => 'match', 'body' => 'no match'])->fresh();
+        factory(Post::class)->create(['title' => 'no match', 'body' => 'match'])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->json(
+            'POST',
+            '/api/posts_before_filter/search',
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator([$matchingPost], 'posts_before_filter/search')
+        );
+    }
+
+    /** @test */
+    public function getting_a_list_of_resources_filtered_by_field_rewritten_in_hook_with_form_request(): void
+    {
+        $matchingPost = factory(Post::class)->create(['title' => 'match', 'body' => 'no match'])->fresh();
+        factory(Post::class)->create(['title' => 'no match', 'body' => 'match'])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/posts_before_filter/search',
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator([$matchingPost], 'posts_before_filter/search')
+        );
+    }
 }

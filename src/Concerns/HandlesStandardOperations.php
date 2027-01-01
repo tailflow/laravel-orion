@@ -63,12 +63,16 @@ trait HandlesStandardOperations
      */
     protected function buildIndexFetchQuery(Request $request, array $requestedRelations): Builder
     {
-        $filters = collect($request->get('filters', []))
+        $filters = collect($request->input('filters', []))
             ->map(function (array $filterDescriptor) use ($request) {
                 return $this->beforeFilterApplied($request, $filterDescriptor);
             })->toArray();
 
-        $request->request->add(['filters' => $filters]);
+        if ($request->isJson()) {
+            $request->json()->set('filters', $filters);
+        } else {
+            $request->request->set('filters', $filters);
+        }
 
         return $this->buildFetchQuery($request, $requestedRelations);
     }

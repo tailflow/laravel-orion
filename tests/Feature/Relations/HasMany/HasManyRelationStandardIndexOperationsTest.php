@@ -258,4 +258,32 @@ class HasManyRelationStandardIndexOperationsTest extends TestCase
             $this->makePaginator([$post], "users/{$user->id}/posts/search")
         );
     }
+
+    /** @test */
+    public function getting_a_list_of_relation_resources_filtered_by_field_rewritten_in_hook_with_json_request(): void
+    {
+        $user = factory(User::class)->create();
+        $matchingPost = factory(Post::class)->create(
+            ['user_id' => $user->id, 'title' => 'match', 'body' => 'no match']
+        )->fresh();
+        factory(Post::class)->create(['user_id' => $user->id, 'title' => 'no match', 'body' => 'match']);
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->json(
+            'POST',
+            "/api/users/{$user->id}/posts/search",
+            [
+                'filters' => [
+                    ['field' => 'body', 'value' => 'match'],
+                ],
+            ]
+        );
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator([$matchingPost], "users/{$user->id}/posts/search")
+        );
+    }
 }
