@@ -2,6 +2,7 @@
 
 namespace Orion\Tests\Feature;
 
+use Error;
 use Illuminate\Support\Facades\Gate;
 use Mockery;
 use Orion\Contracts\ComponentsResolver;
@@ -141,5 +142,24 @@ class StandardStoreOperationsTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['include']]);
         $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
+    }
+
+    /** @test */
+    public function storing_a_single_resource_when_an_error_is_thrown_inside_a_transaction(): void
+    {
+        config(['orion.transactions.enabled' => true]);
+
+        $payload = ['title' => 'test post title', 'body' => 'test post body'];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        Post::created(function () {
+            throw new Error('Store failed.');
+        });
+
+        $response = $this->post('/api/posts', $payload);
+
+        $response->assertStatus(500);
+        $this->assertDatabaseMissing('posts', $payload);
     }
 }
