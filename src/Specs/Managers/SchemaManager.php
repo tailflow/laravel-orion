@@ -20,13 +20,7 @@ class SchemaManager
 {
     public function getSchemaColumns(Model $resourceModel): array
     {
-        $table = $resourceModel->getConnection()->getTablePrefix().$resourceModel->getTable();
-
-        if (strpos($table, '.')) {
-            [, $table] = explode('.', $table);
-        }
-
-        return $resourceModel->getConnection()->getSchemaBuilder()->getColumns($table);
+        return $resourceModel->getConnection()->getSchemaBuilder()->getColumns($resourceModel->getTable());
     }
 
     /**
@@ -41,31 +35,40 @@ class SchemaManager
         }
 
         switch ($column['type']) {
-            case strpos($column['type'], 'int') !== false:
-                return IntegerSchemaProperty::class;
-            case 'float':
-            case 'decimal':
-                return NumberSchemaProperty::class;
+            case preg_match('/^(enum|set)\(/', $column['type']) === 1:
+                return StringSchemaProperty::class;
+            case stripos($column['type'], 'point') !== false:
+                return AnySchemaProperty::class;
+            case 'tinyint(1)':
             case strpos($column['type'], 'bool') !== false:
                 return BooleanSchemaProperty::class;
+            case strpos($column['type'], 'int') !== false:
+            case strpos($column['type'], 'year') !== false:
+                return IntegerSchemaProperty::class;
+            case preg_match('/^(float|double|real|decimal|numeric)/', $column['type']) === 1:
+                return NumberSchemaProperty::class;
+            case strpos($column['type'], 'datetime') !== false:
+            case strpos($column['type'], 'timestamp') !== false:
+                return DateTimeSchemaProperty::class;
             case strpos($column['type'], 'char') !== false:
             case strpos($column['type'], 'time') !== false:
-            case 'text':
+            case strpos($column['type'], 'text') !== false:
             case 'string':
             case 'guid':
+            case 'uuid':
+            case 'inet':
+            case 'macaddr':
                 return StringSchemaProperty::class;
             case 'date':
             case 'date_immutable':
                 return DateSchemaProperty::class;
-            case 'datetime':
-            case 'datetime_immutable':
-                return DateTimeSchemaProperty::class;
             case 'array':
                 return ArraySchemaProperty::class;
             case strpos($column['type'], 'json') !== false:
                 return ObjectSchemaProperty::class;
-            case 'binary':
-            case 'blob':
+            case strpos($column['type'], 'binary') !== false:
+            case strpos($column['type'], 'blob') !== false:
+            case 'bytea':
                 return BinarySchemaProperty::class;
             default:
                 return AnySchemaProperty::class;
