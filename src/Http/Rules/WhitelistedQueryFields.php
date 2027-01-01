@@ -16,7 +16,7 @@ class WhitelistedQueryFields extends WhitelistedField
      */
     public function passes($_, $fields): bool
     {
-        foreach (explode(',', $fields) as $field) {
+        foreach (explode(',', (string) $fields) as $field) {
             if (!parent::passes($_, $field)) {
                 return false;
             }

@@ -22,7 +22,7 @@ class AppendsResolver implements \Orion\Contracts\AppendsResolver
 
     public function requestedAppends(Request $request): array
     {
-        $requestedAppendsStr = $request->input('append', '');
+        $requestedAppendsStr = (string) $request->input('append');
         $requestedAppends = explode(',', $requestedAppendsStr);
 
         return array_values(

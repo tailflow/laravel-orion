@@ -28,4 +28,12 @@ class AppendsResolverTest extends TestCase
             $appendsResolver->requestedAppends(new Request(['append' => 'slug,excerpt,not_whitelisted']))
         );
     }
+
+    /** @test */
+    public function resolving_empty_requested_appends(): void
+    {
+        $appendsResolver = new AppendsResolver(['excerpt'], ['slug']);
+
+        self::assertSame(['excerpt'], $appendsResolver->requestedAppends(new Request(['append' => null])));
+    }
 }
