@@ -60,6 +60,9 @@ trait HandlesStandardBatchOperations
             $this->beforeStore($request, $entity);
             $this->beforeSave($request, $entity);
 
+            $this->paramsValidator->validateIncludes($request);
+            $this->paramsValidator->validateAggregators($request);
+
             $this->performStore($request, $entity, $resource);
 
             $this->beforeStoreFresh($request, $entity);

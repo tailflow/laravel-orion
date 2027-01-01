@@ -114,4 +114,32 @@ class StandardStoreOperationsTest extends TestCase
 
         $this->assertResourceStored($response, Post::class, $payload, ['user' => $user->fresh()->toArray()]);
     }
+
+    /** @test */
+    public function storing_a_single_resource_with_not_whitelisted_include(): void
+    {
+        $payload = ['title' => 'test post title', 'body' => 'test post body'];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts?include=not_whitelisted', $payload);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['include']]);
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
+    }
+
+    /** @test */
+    public function storing_multiple_resources_with_not_whitelisted_include(): void
+    {
+        $payload = ['resources' => [['title' => 'test post title', 'body' => 'test post body']]];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts/batch?include=not_whitelisted', $payload);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['include']]);
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
+    }
 }

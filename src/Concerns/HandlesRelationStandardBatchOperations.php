@@ -67,6 +67,9 @@ trait HandlesRelationStandardBatchOperations
             $this->beforeStore($request, $parentEntity, $entity);
             $this->beforeSave($request, $parentEntity, $entity);
 
+            $this->paramsValidator->validateIncludes($request);
+            $this->paramsValidator->validateAggregators($request);
+
             $this->performStore(
                 $request,
                 $parentEntity,

@@ -200,6 +200,9 @@ trait HandlesStandardOperations
 
         $requestedRelations = $this->relationsResolver->requestedRelations($request);
 
+        $this->paramsValidator->validateIncludes($request);
+        $this->paramsValidator->validateAggregators($request);
+
         $this->performStore(
             $request,
             $entity,
