@@ -181,7 +181,13 @@ class RelationsResolver implements \Orion\Contracts\RelationsResolver
         }
 
         if (method_exists($resourceModel, $relationName)) {
-            $returnType = (new ReflectionMethod($resourceModel, $relationName))->getReturnType();
+            $method = new ReflectionMethod($resourceModel, $relationName);
+
+            if ($method->isStatic()) {
+                return false;
+            }
+
+            $returnType = $method->getReturnType();
 
             if ($returnType instanceof ReflectionNamedType
                 && !in_array($returnType->getName(), ['mixed', 'object'], true)
