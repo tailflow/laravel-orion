@@ -7,7 +7,8 @@ phpunit.xml
 phpunit.xml.dist.bak
 composer.lock
 .DS_Store
-/.agents
+/.agents/*
+!/.agents/setup
 /.amp/settings.json
 /.claude
 /.codex

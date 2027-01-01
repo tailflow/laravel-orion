@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+  local started=$SECONDS
+  echo "==> $1"
+  "${@:2}"
+  echo "    done in $((SECONDS - started))s"
+}
+
+install_php() {
+  local packages=(php-cli php-bcmath php-curl php-mbstring php-mysql php-pgsql php-sqlite3 php-xml php-zip composer unzip)
+  local missing=()
+  local package
+
+  for package in "${packages[@]}"; do
+    dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'ok installed' || missing+=("$package")
+  done
+
+  if ((${#missing[@]})); then
+    sudo apt-get update -qq
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
+  fi
+}
+
+install_dependencies() {
+  composer update --with 'phpunit/phpunit:^11.0' --prefer-dist --no-interaction --no-progress --quiet
+}
+
+install_boost() {
+  [ -f boost.json ] || echo '{"agents":["amp"],"guidelines":true,"mcp":true,"skills":[]}' > boost.json
+
+  php vendor/bin/testbench package:create-sqlite-db --database=boost.sqlite --force
+  php vendor/bin/testbench migrate --no-interaction
+  php vendor/bin/testbench boost:install --guidelines --skills --mcp --no-interaction
+}
+
+step 'Installing PHP and Composer' install_php
+step 'Installing Composer dependencies' install_dependencies
+step 'Installing Laravel Boost for Amp' install_boost
