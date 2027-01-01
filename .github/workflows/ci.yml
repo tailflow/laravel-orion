@@ -171,6 +171,9 @@ jobs:
       - name: Validate composer.json and composer.lock
         run: composer validate
 
+      - name: Remove Laravel Boost, which does not support every version in the matrix
+        run: composer remove laravel/boost --dev --no-update
+
       - name: Cache Composer packages
         id: composer-cache
         uses: actions/cache@v3

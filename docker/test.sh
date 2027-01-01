@@ -5,6 +5,7 @@ LARAVEL_VERSION="${LARAVEL_VERSION:-^12.0}"
 DATABASE="${DATABASE:-sqlite}"
 
 composer validate
+composer remove laravel/boost --dev --no-update
 composer update --with "illuminate/contracts=${LARAVEL_VERSION}" --prefer-dist --no-progress
 
 case "${LARAVEL_VERSION}" in

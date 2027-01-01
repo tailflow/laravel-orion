@@ -1,0 +1,4 @@
+/.ai export-ignore
+/.gitattributes export-ignore
+/testbench.yaml export-ignore
+/workbench export-ignore

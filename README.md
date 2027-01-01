@@ -15,6 +15,19 @@ Orion for Laravel allows you to build a fully featured REST API based on your El
 
 Documentation can be found on the [website](https://orion.tailflow.org).
 
+## Developing With AI Agents
+
+[Laravel Boost](https://laravel.com/docs/boost) is available to contributors on PHP 8.2+ with Laravel 12 or 13. It is a development dependency and is never installed in projects that use Orion.
+
+```shell
+composer update
+composer boost
+```
+
+`composer boost` asks which coding agents you use, then generates their MCP configuration, guidelines and skills. These files are ignored by Git. To change the guidance, edit `.ai/guidelines/orion.md` and run `composer boost` again.
+
+To work with an older PHP or Laravel version, run `composer remove laravel/boost --dev --no-update` first and leave that change out of your commit.
+
 ## Supported By
 
 <a href="https://geecko.com?utm_campaign=opensource&utm_source=laravel-orion&utm_medium=github" target="_blank">

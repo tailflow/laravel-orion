@@ -1,0 +1,18 @@
+providers:
+  - Orion\OrionServiceProvider
+  - Orion\Tests\Fixtures\App\Providers\OrionServiceProvider
+
+dont-discover:
+  - laravel/roster
+
+env:
+  DB_CONNECTION: sqlite
+  DB_DATABASE: vendor/orchestra/testbench-core/laravel/database/boost.sqlite
+
+migrations:
+  - tests/Fixtures/database/migrations
+
+workbench:
+  install: false
+  discovers:
+    config: true
