@@ -90,7 +90,7 @@ class BaseControllerTest extends TestCase
             \Orion\Contracts\SearchBuilder::class,
             [
                 'searchableBy' => ['test_searchable_field'],
-                'searchStrategy' => 'like',
+                'strategy' => 'like',
             ]
         )->once()->andReturn($fakeSearchBuilder);
 
@@ -120,85 +120,13 @@ class BaseControllerTest extends TestCase
     }
 
     /** @test */
-    public function fulltext_search_strategy_is_passed_to_query_builder_when_overridden()
+    public function search_builder_uses_the_strategy_of_the_controller(): void
     {
-        $fakeComponentsResolver = new ComponentsResolver(Post::class);
-        $fakeParamsValidator = new ParamsValidator();
-        $fakeRelationsResolver = new RelationsResolver([], []);
-        $fakeAppendsResolver = new AppendsResolver([], []);
-        $fakePaginator = new Paginator(15, null);
-        $fakeSearchBuilder = new SearchBuilder([]);
-        $fakeQueryBuilder = new QueryBuilder(Post::class, $fakeParamsValidator, $fakeRelationsResolver, $fakeSearchBuilder);
-        $fakeKeyResolver = new KeyResolver();
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\ComponentsResolver::class,
-            [
-                'resourceModelClass' => Post::class,
-            ]
-        )->once()->andReturn($fakeComponentsResolver);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\ParamsValidator::class,
-            [
-                'exposedScopes' => ['testScope'],
-                'filterableBy' => ['test_filterable_field'],
-                'sortableBy' => ['test_sortable_field'],
-                'aggregatableBy' => ['test_aggregatable_field'],
-                'includableBy' => ['testRelation', 'testAlwaysIncludedRelation'],
-            ]
-        )->once()->andReturn($fakeParamsValidator);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\RelationsResolver::class,
-            [
-                'includableRelations' => ['testRelation'],
-                'alwaysIncludedRelations' => ['testAlwaysIncludedRelation'],
-            ]
-        )->once()->andReturn($fakeRelationsResolver);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\AppendsResolver::class,
-            [
-                'appends' => ['testAppends'],
-                'alwaysAppends' => ['testAlwaysAppends'],
-            ]
-        )->once()->andReturn($fakeAppendsResolver);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\Paginator::class,
-            [
-                'defaultLimit' => 15,
-                'maxLimit' => null,
-            ]
-        )->once()->andReturn($fakePaginator);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\SearchBuilder::class,
-            [
-                'searchableBy' => ['test_searchable_field'],
-                'searchStrategy' => 'fulltext',
-            ]
-        )->once()->andReturn($fakeSearchBuilder);
-
-        App::shouldReceive('makeWith')->with(
-            \Orion\Contracts\QueryBuilder::class,
-            [
-                'resourceModelClass' => Post::class,
-                'paramsValidator' => $fakeParamsValidator,
-                'relationsResolver' => $fakeRelationsResolver,
-                'searchBuilder' => $fakeSearchBuilder,
-                'intermediateMode' => false,
-            ]
-        )->once()->andReturn($fakeQueryBuilder);
-
-        App::shouldReceive('make')->with(
-            \Orion\Contracts\KeyResolver::class,
-        )->once()->andReturn($fakeKeyResolver);
-
-        $stub = new BaseControllerStubWithFulltextSearchStrategy();
-
-        $this->assertEquals($fakeQueryBuilder, $stub->getQueryBuilder());
+        $this->assertSame('like', (new BaseControllerStub())->getSearchBuilder()->searchStrategy());
+        $this->assertSame(
+            'fulltext',
+            (new BaseControllerStubWithFulltextSearchStrategy())->getSearchBuilder()->searchStrategy()
+        );
     }
 
     /** @test */

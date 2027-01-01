@@ -157,7 +157,7 @@ abstract class BaseController extends \Illuminate\Routing\Controller
             SearchBuilder::class,
             [
                 'searchableBy' => $this->searchableBy(),
-                'searchStrategy' => $this->searchStrategy(),
+                'strategy' => $this->searchStrategy(),
             ]
         );
         $this->queryBuilder = App::makeWith(

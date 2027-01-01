@@ -6,7 +6,7 @@ namespace Orion\Contracts;
 
 interface SearchBuilder
 {
-    public function __construct(array $searchableBy, string $searchStrategy = 'like');
+    public function __construct(array $searchableBy, string $strategy = 'like');
 
     public function searchableBy(): array;
 
