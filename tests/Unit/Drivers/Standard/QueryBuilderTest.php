@@ -16,6 +16,7 @@ use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\Team;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\ControllerStub;
+use Orion\Tests\Unit\Drivers\Standard\Stubs\StubModel;
 use Orion\Tests\Unit\TestCase;
 
 class QueryBuilderTest extends TestCase
@@ -760,5 +761,18 @@ class QueryBuilderTest extends TestCase
         $this->assertNull($queryBuilder->getRelationModelClass('comments.truncate'));
         $this->assertNull($queryBuilder->getRelationModelClass('comments.commentable.truncate'));
         $this->assertNull($queryBuilder->getRelationModelClass('comments.commentable.truncate:id'));
+    }
+
+    /** @test */
+    public function resolving_relation_model_class_ignores_static_model_methods(): void
+    {
+        $queryBuilder = new QueryBuilder(
+            StubModel::class,
+            new ParamsValidator(),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+
+        $this->assertNull($queryBuilder->getRelationModelClass('removeAllFromSearch'));
     }
 }
