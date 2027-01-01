@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orion\Tests\Feature;
 
 use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
@@ -75,5 +76,24 @@ class StandardIndexScopingOperationsTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['scopes.0.name']]);
+    }
+
+    /** @test */
+    public function getting_a_list_of_scoped_resources_if_uploaded_file_replaces_not_whitelisted_scope(): void
+    {
+        factory(Post::class)->times(5)->create();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->call(
+            'POST',
+            '/api/posts/search?scopes[0][name]=withMeta',
+            [],
+            [],
+            ['scopes' => [UploadedFile::fake()->create('scope.txt')]]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors']);
     }
 }

@@ -6,6 +6,7 @@ namespace Orion\Tests\Feature;
 
 use Error;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
@@ -226,5 +227,23 @@ class StandardStoreOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function storing_multiple_resources_if_uploaded_file_replaces_resource(): void
+    {
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->call(
+            'POST',
+            '/api/posts/batch?resources[0][title]=test post title&resources[0][body]=test post body',
+            [],
+            [],
+            ['resources' => [UploadedFile::fake()->create('resource.txt')]]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['resources.0']]);
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
     }
 }
