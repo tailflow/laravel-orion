@@ -137,4 +137,51 @@ class StandardRestoreOperationsTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    /** @test */
+    public function restoring_a_single_resource_calls_repository_hooks_in_order(): void
+    {
+        $post = factory(Post::class)->state('trashed')->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/posts/{$post->id}/restore");
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function restoring_multiple_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $posts = factory(Post::class)->state('trashed')->times(2)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts/batch/restore', ['resources' => $posts->pluck('id')->all()]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

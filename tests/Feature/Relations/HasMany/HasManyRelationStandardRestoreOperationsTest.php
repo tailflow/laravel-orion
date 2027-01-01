@@ -110,4 +110,53 @@ class HasManyRelationStandardRestoreOperationsTest extends TestCase
 
         $this->assertResourceRestored($response, $trashedPost, ['user' => $user->toArray()]);
     }
+
+    /** @test */
+    public function restoring_a_single_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->state('trashed')->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts/{$post->id}/restore");
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function restoring_multiple_relation_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $user = factory(User::class)->create();
+        $posts = factory(Post::class)->state('trashed')->times(2)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts/batch/restore", ['resources' => $posts->pluck('id')->all()]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+                'beforeRestore',
+                'performRestore',
+                'afterRestore',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

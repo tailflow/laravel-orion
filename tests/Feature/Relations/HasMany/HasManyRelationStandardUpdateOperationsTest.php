@@ -11,7 +11,9 @@ use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
 use Orion\Tests\Fixtures\App\Models\AccessKeyScope;
 use Orion\Tests\Fixtures\App\Models\Company;
+use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\Team;
+use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Fixtures\App\Policies\RedPolicy;
 
@@ -147,6 +149,66 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
             $team->toArray(),
             $payload,
             ['company' => $company->toArray()]
+        );
+    }
+
+    /** @test */
+    public function updating_a_single_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/posts/{$post->id}", ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function updating_multiple_relation_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $user = factory(User::class)->create();
+        $posts = factory(Post::class)->times(2)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/posts/batch", [
+            'resources' => [
+                $posts[0]->id => ['title' => 'test post title', 'body' => 'test post body'],
+                $posts[1]->id => ['title' => 'test post title', 'body' => 'test post body'],
+            ],
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
         );
     }
 }

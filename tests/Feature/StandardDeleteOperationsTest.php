@@ -242,4 +242,51 @@ class StandardDeleteOperationsTest extends TestCase
         $this->assertDatabaseMissing('posts', ['id' => $forceDeletedPost->id]);
         $this->assertSoftDeleted('posts', ['id' => $trashedPost->id]);
     }
+
+    /** @test */
+    public function deleting_a_single_resource_calls_repository_hooks_in_order(): void
+    {
+        $post = factory(Post::class)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->delete("/api/posts/{$post->id}");
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function deleting_multiple_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $posts = factory(Post::class)->times(2)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->delete('/api/posts/batch', ['resources' => $posts->pluck('id')->all()]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

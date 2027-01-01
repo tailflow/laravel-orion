@@ -198,4 +198,53 @@ class HasManyRelationStandardDeleteOperationsTest extends TestCase
         $this->assertDatabaseMissing('posts', ['id' => $forceDeletedPost->id]);
         $this->assertSoftDeleted('posts', ['id' => $trashedPost->id]);
     }
+
+    /** @test */
+    public function deleting_a_single_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->delete("/api/users/{$user->id}/posts/{$post->id}");
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function deleting_multiple_relation_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $user = factory(User::class)->create();
+        $posts = factory(Post::class)->times(2)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->delete("/api/users/{$user->id}/posts/batch", ['resources' => $posts->pluck('id')->all()]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+                'beforeDestroy',
+                'performDestroy',
+                'afterDestroy',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

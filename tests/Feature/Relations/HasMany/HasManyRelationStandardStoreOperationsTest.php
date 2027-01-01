@@ -11,7 +11,9 @@ use Orion\Tests\Feature\TestCase;
 use Orion\Tests\Fixtures\App\Http\Requests\TeamRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\Company;
+use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\Team;
+use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Fixtures\App\Policies\RedPolicy;
 
@@ -161,5 +163,63 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
 
         $response->assertOk();
         $this->assertDatabaseHas('teams', ['name' => 'test stored', 'description' => 'made by repository']);
+    }
+
+    /** @test */
+    public function storing_a_single_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts", ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertCreated();
+        $this->assertSame(
+            [
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function storing_multiple_relation_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $user = factory(User::class)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts/batch", [
+            'resources' => [
+                ['title' => 'test post title', 'body' => 'test post body'],
+                ['title' => 'test post title', 'body' => 'test post body'],
+            ],
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+            ],
+            $repository->calledMethods
+        );
     }
 }

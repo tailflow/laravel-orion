@@ -12,6 +12,7 @@ use Orion\Testing\InteractsWithJsonFields;
 use Orion\Testing\InteractsWithResources;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
 use Orion\Tests\Fixtures\App\Models\User;
+use Orion\Tests\Fixtures\App\Repositories\PostRepository;
 use Orion\Tests\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -99,5 +100,14 @@ abstract class TestCase extends BaseTestCase
         );
 
         return $this;
+    }
+
+    protected function usePostRepository(): PostRepository
+    {
+        config(['orion.namespaces.repositories' => 'Orion\\Tests\\Fixtures\\App\\Repositories\\']);
+
+        app()->singleton(PostRepository::class);
+
+        return app()->make(PostRepository::class);
     }
 }

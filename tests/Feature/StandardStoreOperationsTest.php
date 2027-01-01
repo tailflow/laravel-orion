@@ -173,4 +173,58 @@ class StandardStoreOperationsTest extends TestCase
         $response->assertOk();
         $this->assertDatabaseHas('posts', ['title' => 'test post title', 'position' => 5]);
     }
+
+    /** @test */
+    public function storing_a_single_resource_calls_repository_hooks_in_order(): void
+    {
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts', ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertCreated();
+        $this->assertSame(
+            [
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function storing_multiple_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts/batch', [
+            'resources' => [
+                ['title' => 'test post title', 'body' => 'test post body'],
+                ['title' => 'test post title', 'body' => 'test post body'],
+            ],
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

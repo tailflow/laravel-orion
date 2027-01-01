@@ -187,4 +187,62 @@ class StandardUpdateOperationsTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    /** @test */
+    public function updating_a_single_resource_calls_repository_hooks_in_order(): void
+    {
+        $post = factory(Post::class)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/posts/{$post->id}", ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function updating_multiple_resources_calls_repository_hooks_in_order_for_each_resource(): void
+    {
+        $posts = factory(Post::class)->times(2)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch('/api/posts/batch', [
+            'resources' => [
+                $posts[0]->id => ['title' => 'test post title', 'body' => 'test post body'],
+                $posts[1]->id => ['title' => 'test post title', 'body' => 'test post body'],
+            ],
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
+        );
+    }
 }
