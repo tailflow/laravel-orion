@@ -1,5 +1,6 @@
 /.agents export-ignore
 /.ai export-ignore
 /.gitattributes export-ignore
+/AGENTS.md export-ignore
 /testbench.yaml export-ignore
 /workbench export-ignore

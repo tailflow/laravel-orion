@@ -20,7 +20,6 @@ composer.lock
 /.mcp.json
 /.pi
 /.zed
-/AGENTS.md
 /boost.json
 /opencode.json
 /opencode.jsonc

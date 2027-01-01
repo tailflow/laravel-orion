@@ -3,13 +3,67 @@ paths:
   - 'src/Concerns/**'
 ---
 
-# Concerns
+# Operations
 
-## Wrap operations that change data in a transaction
-The public method only starts, commits or rolls back the transaction and calls a protected `run{Operation}Operation()`. Inside it, call the `before*`, `perform*` and `after*` methods, and return the hook result early when `hookResponds()` is true.
+A public operation method only resolves keys and handles the transaction. The work happens in a protected `run{Operation}Operation()`:
 
-## Add a new operation everywhere it is needed
-A new operation also needs a route in the matching registrar in `src/Http/Routing` and an `{Operation}OperationBuilder` in `src/Specs/Builders/Operations` that `PathsBuilder` lists. When you change a standard operation trait, make the same change in its relation counterpart.
+```php
+public function update(Request $request, ...$args): Resource|Response
+{
+    $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
-## Turn controller features off with a Disable trait
-Give a controller feature that can be switched off a `Disable{Feature}` trait that declares one protected `${feature}Disabled = true` property, and check for that property where the feature runs.
+    try {
+        $this->startTransaction();
+        $result = $this->runUpdateOperation($request, $key);
+        $this->commitTransaction();
+        return $result;
+    } catch (Exception $exception) {
+        $this->rollbackTransactionAndRaise($exception);
+    }
+}
+```
+
+`index`, `search` and `show` only read, so they have no transaction and no `run{Operation}Operation()`. `search` calls `index`.
+
+Split each step into its own protected method, so that applications can override one step:
+
+| Step | Method |
+| --- | --- |
+| Build the query | `build{Operation}FetchQuery()`, which calls `buildFetchQuery()` |
+| Run the query | `run{Operation}FetchQuery()`, which calls `runFetchQuery()` |
+| Build and run the parent query in a relation operation | `build{Operation}ParentFetchQuery()` and `run{Operation}ParentFetchQuery()` |
+| Change data | `perform{Operation}()` |
+| Hooks | `before{Operation}()` and `after{Operation}()` |
+
+Standard single-model writes run in this order:
+
+1. Fetch the model, then authorize. Store authorizes first and then makes a new model with the repository.
+2. Read the attributes with `retrieve()` in store and update.
+3. Run `before{Operation}`, then the repository's method of the same name. Store and update then do the same with `beforeSave`.
+4. Run `perform{Operation}`.
+5. Run `before{Operation}Fresh`, then fetch the model again. Destroy does this only for a soft delete.
+6. Store and update run the repository's `afterSave`, then the controller's. Every operation then runs the repository's `after{Operation}`, then the controller's.
+7. Append attributes with `appendToEntity()`, hide relations that were not requested with `guardRelations()`, and return `entityResponse()`.
+
+Build the store query before you save, so that invalid `include` and `with_*` parameters fail before a record exists.
+
+The order of hooks and authorization differs between operations. `show` runs `beforeShow` before it fetches the model. Many-to-many operations and most batch operations run their `before` hook before they authorize. Relation controllers have no `*Fresh` hooks. Keep the order of the operation you change or copy, because applications depend on it.
+
+## Hooks
+
+- A hook is `protected`, returns `?Response`, and returns `null` by default. Return its response at once when `$this->hookResponds($result)` is true.
+- Standard hooks receive `(Request $request, Model $entity)`. Relation hooks receive `(Request $request, Model $parentEntity, Model $entity)`. Hooks that run before a save also receive `array &$attributes`. Many-to-many `after` hooks receive the result array by reference.
+- Batch operations also run the single-model hooks for every model.
+
+## Keep variants in step
+
+- A change to a standard operation usually needs the same change in up to four traits: `HandlesStandardOperations`, `HandlesStandardBatchOperations`, `HandlesRelationStandardOperations` and `HandlesRelationStandardBatchOperations`. Check each one, and say which you left alone and why.
+- Relation operations also call `cleanupEntity()`, and `castPivotJsonFields()` when the controller has `$pivotJson`.
+
+## Adding an operation
+
+1. Add the public method, `run{Operation}Operation()`, its steps and its hooks to the matching trait.
+2. Add `addResource{Operation}()` and the name in `$resourceDefaults` to each registrar that supports it. List a route with a fixed path, such as `search` or `batch`, before the routes with a key.
+3. Add its rules and messages methods to `Http\Requests\Request`, and a branch for it in `rules()` and `messages()`.
+4. Add an `{Operation}OperationBuilder`, and add the operation to both the order list and the matching group in `PathsBuilder::build()`. `PathsBuilder` skips operations it does not list, without an error.
+5. Add feature tests for each relation type that supports it.

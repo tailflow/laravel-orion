@@ -34,7 +34,7 @@ install_boost() {
 
   php vendor/bin/testbench package:create-sqlite-db --database=boost.sqlite --force
   php vendor/bin/testbench migrate --no-interaction
-  php vendor/bin/testbench boost:install --guidelines --skills --mcp --no-interaction
+  php vendor/bin/testbench boost:install --skills --mcp --no-interaction
 }
 
 step 'Installing PHP and Composer' install_php

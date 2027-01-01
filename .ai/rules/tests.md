@@ -5,23 +5,13 @@ paths:
 
 # Tests
 
-## Write PHPUnit tests with @test and descriptive names
-Mark each test with a `/** @test */` docblock and give it a snake_case name that starts with the action, such as `getting_a_list_of_resources_with_included_relation`. Do not use Pest, the `#[Test]` attribute or a `test` prefix.
-
-## Put tests in the class that covers the behavior
-Add a request test to the existing `tests/Feature` class for that operation and relation type. Test resolvers, validators and rules in `tests/Unit`, under the same path as the class in `src`.
-
-## Extend or replace tests before adding new ones
-Look for an existing test that covers the same path and extend it. If a new test makes an old one redundant, propose replacing the old one, and ask before deleting a test you did not write.
-
-## Choose what each test checks
-Check one behavior per test, and confirm that a new test fails without the change it covers. Give a query feature, such as includes, aggregates or appends, both a resolver unit test and a request test.
-
-## Test what a controller passes on with the real class
-Use the real class when you test what a controller passes to it. A test that mocks the container can miss a mismatch between the two.
-
-## Do not register middleware inside a test
-The test application already runs Laravel's default global middleware, including the one that turns empty query values into `null`. To test a resolver or rule with an empty value, pass `null` directly in a unit test.
-
-## Add a fixture controller instead of changing a shared one
-When changing a fixture controller would alter the responses other tests expect, add a small new controller, as `PostsBeforeFilterAppliedController` does.
+- Put request tests in the `tests/Feature` class for that operation, and relation tests in `tests/Feature/Relations/{RelationType}`. Put driver, rule, request and controller tests in `tests/Unit`, under the same path as the class in `src/`. Test classes that only support unit tests go in a `Stubs` directory next to them.
+- Mark tests with `/** @test */` and name them in snake_case, starting with the action: `updating_a_single_resource_when_authorized`. Common endings are `without_authorization`, `when_authorized` and `when_validation_fails`. Do not use Pest, `#[Test]`, a `test` prefix or data providers.
+- Expect an exception with `$this->expectException()`. Do not catch it in the test.
+- Use `self::assert*` or `$this->assert*`, whichever the test class already uses.
+- Use the real driver in unit tests. Mock only to check which methods are called. A mocked container does not notice when a controller passes the wrong parameter names.
+- Skip with `markTestSkipped('Unsupported framework version')` for an older Laravel version, and with `noSupportForJsonDbOperations()` for JSON queries on SQLite.
+- Extend an existing test before you add one. Ask before you delete a test you did not write. Confirm that a new test fails without your change.
+- Check one behavior per test. Add one test for each behavior you changed and one for the closest case that must keep working, not one for every input.
+- Do not register middleware inside a test. To test an empty query value, which Laravel's middleware turns into `null`, pass `null` to the driver in a unit test.
+- Do not widen the whitelists or change the behavior of a shared fixture controller for one test. Add a small controller with its own route in `tests/Fixtures/routes/api.php`, as `PostsWithAppendsController` does.

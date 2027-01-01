@@ -24,7 +24,7 @@ composer update
 composer boost
 ```
 
-`composer boost` asks which coding agents you use, then generates their MCP configuration, guidelines and skills. These files are ignored by Git. To change the guidance, edit `.ai/guidelines/orion.md` and run `composer boost` again.
+`composer boost` asks which coding agents you use, then generates their MCP configuration, guidelines and skills. Git ignores these files, except `AGENTS.md`. To change the guidance, edit `.ai/guidelines/orion.md` or the rules in `.ai/rules`, run `composer boost` again, and commit `AGENTS.md` with your change.
 
 New Amp orbs run `.agents/setup`, which installs PHP, the dependencies and Boost automatically.
 
