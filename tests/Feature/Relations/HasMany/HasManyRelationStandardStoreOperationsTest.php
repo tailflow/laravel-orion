@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Feature\Relations\HasMany;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Orion\Repositories\Repository;
 use Orion\Tests\Feature\TestCase;
 use Orion\Tests\Fixtures\App\Http\Requests\TeamRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
@@ -133,5 +135,31 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['include']]);
         $this->assertDatabaseMissing('teams', ['name' => 'test stored']);
+    }
+
+    /** @test */
+    public function storing_multiple_relation_resources_made_by_the_repository(): void
+    {
+        $company = factory(Company::class)->create();
+        $payload = ['resources' => [['name' => 'test stored']]];
+
+        $this->app->bind(Repository::class, function () {
+            return new class extends Repository {
+                public function make(array $attributes = []): Model
+                {
+                    $entity = parent::make($attributes);
+                    $entity->description = 'made by repository';
+
+                    return $entity;
+                }
+            };
+        });
+
+        Gate::policy(Team::class, GreenPolicy::class);
+
+        $response = $this->post("/api/companies/{$company->id}/teams/batch", $payload);
+
+        $response->assertOk();
+        $this->assertDatabaseHas('teams', ['name' => 'test stored', 'description' => 'made by repository']);
     }
 }

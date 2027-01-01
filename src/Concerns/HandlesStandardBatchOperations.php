@@ -60,7 +60,7 @@ trait HandlesStandardBatchOperations
             /**
              * @var Model $entity
              */
-            $entity = new $resourceModelClass;
+            $entity = $this->repositoryInstance->make();
 
             $this->beforeStore($request, $entity, $resource);
             $this->repositoryInstance->beforeStore($entity, $resource);

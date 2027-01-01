@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Orion\Tests\Feature;
 
 use Error;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\Post;
@@ -145,5 +147,30 @@ class StandardStoreOperationsTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['include']]);
         $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
+    }
+
+    /** @test */
+    public function storing_multiple_resources_made_by_the_repository(): void
+    {
+        $payload = ['resources' => [['title' => 'test post title', 'body' => 'test post body']]];
+
+        $this->app->bind(Repository::class, function () {
+            return new class extends Repository {
+                public function make(array $attributes = []): Model
+                {
+                    $entity = parent::make($attributes);
+                    $entity->position = 5;
+
+                    return $entity;
+                }
+            };
+        });
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts/batch', $payload);
+
+        $response->assertOk();
+        $this->assertDatabaseHas('posts', ['title' => 'test post title', 'position' => 5]);
     }
 }

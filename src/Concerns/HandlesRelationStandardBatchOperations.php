@@ -67,7 +67,7 @@ trait HandlesRelationStandardBatchOperations
 
         foreach ($resources as $resource) {
             /** @var Model $entity */
-            $entity = new $resourceModelClass;
+            $entity = $this->repositoryInstance->make();
 
             $this->beforeStore($request, $parentEntity, $entity, $resource);
             $this->repositoryInstance->beforeStore($entity, $resource);
