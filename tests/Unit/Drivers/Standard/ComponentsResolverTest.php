@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\Gate;
 use Orion\Drivers\Standard\ComponentsResolver;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\Resource;
+use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\StubCollectionResource;
+use Orion\Tests\Unit\Drivers\Standard\Stubs\StubRepository;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\StubRequest;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\StubResource;
 use Orion\Tests\Unit\TestCase;
@@ -91,6 +93,26 @@ class ComponentsResolverTest extends TestCase
         $componentsResolver->bindPolicyClass(GreenPolicy::class);
 
         $this->assertInstanceOf(GreenPolicy::class, Gate::getPolicyFor(Post::class));
+    }
+
+    /** @test */
+    public function resolving_resource_specific_repository_class(): void
+    {
+        Config::set('orion.namespaces.repositories', 'Orion\\Tests\\Unit\\Drivers\\Standard\\Stubs\\');
+
+        $componentsResolver = new ComponentsResolver('Stub');
+
+        $this->assertEquals(StubRepository::class, $componentsResolver->resolveRepositoryClass());
+    }
+
+    /** @test */
+    public function resolving_default_repository_class_when_the_class_found_by_name_is_not_an_orion_repository(): void
+    {
+        Config::set('orion.namespaces.repositories', 'Orion\\Tests\\Unit\\Drivers\\Standard\\Stubs\\');
+
+        $componentsResolver = new ComponentsResolver('Unrelated');
+
+        $this->assertEquals(Repository::class, $componentsResolver->resolveRepositoryClass());
     }
 
     /** @test */

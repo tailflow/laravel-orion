@@ -51,7 +51,7 @@ class ComponentsResolver implements \Orion\Contracts\ComponentsResolver
                 $this->resourceModelClass
             ).'Repository';
 
-        if (class_exists($repositoryClassName)) {
+        if (is_subclass_of($repositoryClassName, BaseRepository::class)) {
             return $repositoryClassName;
         }
 
