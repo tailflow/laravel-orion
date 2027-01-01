@@ -69,8 +69,15 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $entity = new $resourceModelClass;
 
-            $this->beforeStore($request, $parentEntity, $entity);
-            $this->beforeSave($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeStore($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
+            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeSaveHookResult)) {
+                return $beforeSaveHookResult;
+            }
 
             $this->paramsValidator->validateIncludes($request);
             $this->paramsValidator->validateAggregators($request);
@@ -101,8 +108,15 @@ trait HandlesRelationStandardBatchOperations
                 $entity = $this->castPivotJsonFields($entity);
             }
 
-            $this->afterSave($request, $parentEntity, $entity);
-            $this->afterStore($request, $parentEntity, $entity);
+            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterSaveHookResult)) {
+                return $afterSaveHookResult;
+            }
+
+            $afterHookResult = $this->afterStore($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
 
             $entities->push($entity);
         }
@@ -220,8 +234,15 @@ trait HandlesRelationStandardBatchOperations
 
             $resource = $this->retrieve($request, "resources.{$entity->{$this->keyName()}}");
 
-            $this->beforeUpdate($request, $parentEntity, $entity);
-            $this->beforeSave($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeUpdate($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
+
+            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeSaveHookResult)) {
+                return $beforeSaveHookResult;
+            }
 
             $this->performUpdate(
                 $request,
@@ -241,8 +262,15 @@ trait HandlesRelationStandardBatchOperations
                 $entity = $this->castPivotJsonFields($entity);
             }
 
-            $this->afterSave($request, $parentEntity, $entity);
-            $this->afterUpdate($request, $parentEntity, $entity);
+            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterSaveHookResult)) {
+                return $afterSaveHookResult;
+            }
+
+            $afterHookResult = $this->afterUpdate($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchUpdate($request, $parentEntity, $entities);
@@ -422,7 +450,10 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), [$entity, $parentEntity]);
 
-            $this->beforeDestroy($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeDestroy($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
 
             if (!$forceDeletes) {
                 $this->performDestroy($entity);
@@ -445,7 +476,10 @@ trait HandlesRelationStandardBatchOperations
                 $entity = $this->castPivotJsonFields($entity);
             }
 
-            $this->afterDestroy($request, $parentEntity, $entity);
+            $afterHookResult = $this->afterDestroy($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchDestroy($request, $parentEntity, $entities);
@@ -598,7 +632,10 @@ trait HandlesRelationStandardBatchOperations
             /** @var Model $entity */
             $this->authorize($this->resolveAbility('restore'), [$entity, $parentEntity]);
 
-            $this->beforeRestore($request, $parentEntity, $entity);
+            $beforeHookResult = $this->beforeRestore($request, $parentEntity, $entity);
+            if ($this->hookResponds($beforeHookResult)) {
+                return $beforeHookResult;
+            }
 
             $this->performRestore($entity);
 
@@ -615,7 +652,10 @@ trait HandlesRelationStandardBatchOperations
                 $entity = $this->castPivotJsonFields($entity);
             }
 
-            $this->afterRestore($request, $parentEntity, $entity);
+            $afterHookResult = $this->afterRestore($request, $parentEntity, $entity);
+            if ($this->hookResponds($afterHookResult)) {
+                return $afterHookResult;
+            }
         }
 
         $afterHookResult = $this->afterBatchRestore($request, $parentEntity, $entities);
