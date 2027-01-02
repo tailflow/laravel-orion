@@ -132,7 +132,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                     'aggregates' => ['sometimes', 'array'],
                     'aggregates.*.relation' => [
                         'required',
-                        'regex:/^[\w.\_\-\>]+$/',
+                        'regex:/^[\w\_\-\>]+$/',
                     ],
                     'aggregates.*.field' => [
                         'prohibited_if:aggregates.*.type,count',
