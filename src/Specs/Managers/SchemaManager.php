@@ -6,7 +6,6 @@ namespace Orion\Specs\Managers;
 
 use Illuminate\Database\Eloquent\Model;
 use Orion\ValueObjects\Specs\Schema\Properties\AnySchemaProperty;
-use Orion\ValueObjects\Specs\Schema\Properties\ArraySchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\BinarySchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\BooleanSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\DateSchemaProperty;
@@ -53,17 +52,12 @@ class SchemaManager
             case strpos($column['type'], 'char') !== false:
             case strpos($column['type'], 'time') !== false:
             case strpos($column['type'], 'text') !== false:
-            case 'string':
-            case 'guid':
             case 'uuid':
             case 'inet':
             case 'macaddr':
                 return StringSchemaProperty::class;
             case 'date':
-            case 'date_immutable':
                 return DateSchemaProperty::class;
-            case 'array':
-                return ArraySchemaProperty::class;
             case strpos($column['type'], 'json') !== false:
                 return ObjectSchemaProperty::class;
             case strpos($column['type'], 'binary') !== false:
