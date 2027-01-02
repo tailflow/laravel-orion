@@ -164,25 +164,25 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                 'with_min' => [
                     'sometimes',
                     'string',
-                    'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
+                    'regex:/^\w+\.\w+(,\w+\.\w+)*$/',
                     new WhitelistedQueryFields($this->aggregatableBy),
                 ],
                 'with_max' => [
                     'sometimes',
                     'string',
-                    'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
+                    'regex:/^\w+\.\w+(,\w+\.\w+)*$/',
                     new WhitelistedQueryFields($this->aggregatableBy),
                 ],
                 'with_avg' => [
                     'sometimes',
                     'string',
-                    'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
+                    'regex:/^\w+\.\w+(,\w+\.\w+)*$/',
                     new WhitelistedQueryFields($this->aggregatableBy),
                 ],
                 'with_sum' => [
                     'sometimes',
                     'string',
-                    'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
+                    'regex:/^\w+\.\w+(,\w+\.\w+)*$/',
                     new WhitelistedQueryFields($this->aggregatableBy),
                 ],
             ]
