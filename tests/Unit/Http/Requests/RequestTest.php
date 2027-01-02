@@ -32,6 +32,70 @@ class RequestTest extends TestCase
     }
 
     /** @test */
+    public function resolving_batch_store_endpoint_rules_with_fields_in_rule_parameters(): void
+    {
+        $stub = new class extends RequestStub {
+            public function storeRules(): array
+            {
+                return [
+                    'title' => 'required|different:body',
+                    'tracking_id' => ['required_if:title,draft'],
+                    'position' => ['integer', 'gt:stars'],
+                    'publish_at' => ['date', 'after:created_at'],
+                ];
+            }
+        };
+        $stub->setRouteResolver(
+            function () {
+                return new Route('POST', '/api/posts/batch', [ControllerStub::class, 'batchStore']);
+            }
+        );
+
+        $this->assertSame(
+            [
+                'resources' => ['array', 'required'],
+                'resources.*.common-rules-field' => 'required',
+                'resources.*.title' => 'required|different:resources.*.body',
+                'resources.*.tracking_id' => ['required_if:resources.*.title,draft'],
+                'resources.*.position' => ['integer', 'gt:resources.*.stars'],
+                'resources.*.publish_at' => ['date', 'after:resources.*.created_at'],
+            ],
+            $stub->rules()
+        );
+    }
+
+    /** @test */
+    public function resolving_batch_store_endpoint_rules_with_values_in_rule_parameters(): void
+    {
+        $stub = new class extends RequestStub {
+            public function storeRules(): array
+            {
+                return [
+                    'title' => 'required|in:body,meta',
+                    'position' => ['integer', 'gt:0'],
+                    'publish_at' => ['date_format:d/m/Y', 'after:25/12/2026', 'before:tomorrow'],
+                ];
+            }
+        };
+        $stub->setRouteResolver(
+            function () {
+                return new Route('POST', '/api/posts/batch', [ControllerStub::class, 'batchStore']);
+            }
+        );
+
+        $this->assertSame(
+            [
+                'resources' => ['array', 'required'],
+                'resources.*.common-rules-field' => 'required',
+                'resources.*.title' => 'required|in:body,meta',
+                'resources.*.position' => ['integer', 'gt:0'],
+                'resources.*.publish_at' => ['date_format:d/m/Y', 'after:25/12/2026', 'before:tomorrow'],
+            ],
+            $stub->rules()
+        );
+    }
+
+    /** @test */
     public function resolving_update_endpoint_rules(): void
     {
         $stub = new RequestStub();
