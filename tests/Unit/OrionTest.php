@@ -338,11 +338,11 @@ class OrionTest extends TestCase
             }
         );
 
-        $this->assertRouteRegistered('api.projects.meta.store', ['POST'], 'api/projects/{project}/meta', DummyController::class.'@store');
         $this->assertRouteRegistered('api.projects.meta.show', ['GET', 'HEAD'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@show');
         $this->assertRouteRegistered('api.projects.meta.update', ['PUT', 'PATCH'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@update');
         $this->assertRouteRegistered('api.projects.meta.destroy', ['DELETE'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@destroy');
 
+        $this->assertRouteNotRegistered('api.projects.meta.store');
         $this->assertRouteNotRegistered('api.projects.meta.index');
         $this->assertRouteNotRegistered('api.projects.meta.search');
         $this->assertRouteNotRegistered('api.projects.meta.restore');
@@ -359,12 +359,12 @@ class OrionTest extends TestCase
             }
         );
 
-        $this->assertRouteRegistered('api.projects.meta.store', ['POST'], 'api/projects/{project}/meta', DummyController::class.'@store');
         $this->assertRouteRegistered('api.projects.meta.show', ['GET', 'HEAD'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@show');
         $this->assertRouteRegistered('api.projects.meta.update', ['PUT', 'PATCH'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@update');
         $this->assertRouteRegistered('api.projects.meta.destroy', ['DELETE'], 'api/projects/{project}/meta/{metum?}', DummyController::class.'@destroy');
         $this->assertRouteRegistered('api.projects.meta.restore', ['POST'], 'api/projects/{project}/meta/{metum?}/restore', DummyController::class.'@restore');
 
+        $this->assertRouteNotRegistered('api.projects.meta.store');
         $this->assertRouteNotRegistered('api.projects.meta.index');
         $this->assertRouteNotRegistered('api.projects.meta.search');
     }
@@ -381,18 +381,18 @@ class OrionTest extends TestCase
 
         $this->assertRouteRegistered('api.projects.templates.index', ['GET', 'HEAD'], 'api/projects/{project}/templates', DummyController::class.'@index');
         $this->assertRouteRegistered('api.projects.templates.search', ['POST'], 'api/projects/{project}/templates/search', DummyController::class.'@search');
-        $this->assertRouteRegistered('api.projects.templates.store', ['POST'], 'api/projects/{project}/templates', DummyController::class.'@store');
         $this->assertRouteRegistered('api.projects.templates.show', ['GET', 'HEAD'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@show');
         $this->assertRouteRegistered('api.projects.templates.update', ['PUT', 'PATCH'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@update');
         $this->assertRouteRegistered('api.projects.templates.destroy', ['DELETE'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@destroy');
 
-        $this->assertRouteRegistered('api.projects.templates.associate', ['POST'], 'api/projects/{project}/templates/associate', DummyController::class.'@associate');
         $this->assertRouteRegistered('api.projects.templates.dissociate', ['DELETE'], 'api/projects/{project}/templates/{template?}/dissociate', DummyController::class.'@dissociate');
 
-        $this->assertRouteRegistered('api.projects.templates.batchStore', ['POST'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchStore');
         $this->assertRouteRegistered('api.projects.templates.batchUpdate', ['PATCH'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchUpdate');
         $this->assertRouteRegistered('api.projects.templates.batchDestroy', ['DELETE'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchDestroy');
 
+        $this->assertRouteNotRegistered('api.projects.templates.store');
+        $this->assertRouteNotRegistered('api.projects.templates.associate');
+        $this->assertRouteNotRegistered('api.projects.templates.batchStore');
         $this->assertRouteNotRegistered('api.projects.templates.restore');
         $this->assertRouteNotRegistered('api.projects.templates.batchRestore');
     }
@@ -409,19 +409,20 @@ class OrionTest extends TestCase
 
         $this->assertRouteRegistered('api.projects.templates.index', ['GET', 'HEAD'], 'api/projects/{project}/templates', DummyController::class.'@index');
         $this->assertRouteRegistered('api.projects.templates.search', ['POST'], 'api/projects/{project}/templates/search', DummyController::class.'@search');
-        $this->assertRouteRegistered('api.projects.templates.store', ['POST'], 'api/projects/{project}/templates', DummyController::class.'@store');
         $this->assertRouteRegistered('api.projects.templates.show', ['GET', 'HEAD'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@show');
         $this->assertRouteRegistered('api.projects.templates.update', ['PUT', 'PATCH'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@update');
         $this->assertRouteRegistered('api.projects.templates.destroy', ['DELETE'], 'api/projects/{project}/templates/{template?}', DummyController::class.'@destroy');
         $this->assertRouteRegistered('api.projects.templates.restore', ['POST'], 'api/projects/{project}/templates/{template?}/restore', DummyController::class.'@restore');
 
-        $this->assertRouteRegistered('api.projects.templates.associate', ['POST'], 'api/projects/{project}/templates/associate', DummyController::class.'@associate');
         $this->assertRouteRegistered('api.projects.templates.dissociate', ['DELETE'], 'api/projects/{project}/templates/{template?}/dissociate', DummyController::class.'@dissociate');
 
-        $this->assertRouteRegistered('api.projects.templates.batchStore', ['POST'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchStore');
         $this->assertRouteRegistered('api.projects.templates.batchUpdate', ['PATCH'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchUpdate');
         $this->assertRouteRegistered('api.projects.templates.batchDestroy', ['DELETE'], 'api/projects/{project}/templates/batch', DummyController::class.'@batchDestroy');
         $this->assertRouteRegistered('api.projects.templates.batchRestore', ['POST'], 'api/projects/{project}/templates/batch/restore', DummyController::class.'@batchRestore');
+
+        $this->assertRouteNotRegistered('api.projects.templates.store');
+        $this->assertRouteNotRegistered('api.projects.templates.associate');
+        $this->assertRouteNotRegistered('api.projects.templates.batchStore');
     }
 
     /** @test */
