@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Mockery;
 use Orion\Contracts\ComponentsResolver;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
+use Orion\Tests\Fixtures\App\Http\Requests\PostWithDependentRulesRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\User;
@@ -142,6 +143,22 @@ class StandardStoreOperationsTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJsonStructure(['message', 'errors' => ['include']]);
+        $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
+    }
+
+    /** @test */
+    public function storing_multiple_resources_when_validation_of_compared_fields_fails()
+    {
+        $payload = ['resources' => [['title' => 'test post title', 'body' => 'test post title']]];
+
+        $this->useRequest(PostWithDependentRulesRequest::class);
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts/batch', $payload);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['resources.0.body']]);
         $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
     }
 

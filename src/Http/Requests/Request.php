@@ -2,8 +2,15 @@
 
 namespace Orion\Http\Requests;
 
+use DateTime;
+use Illuminate\Contracts\Validation\ParameterizedRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Date as DateRule;
+use Illuminate\Validation\Rules\Numeric as NumericRule;
+use Illuminate\Validation\ValidationRuleParser;
 
 class Request extends FormRequest
 {
@@ -242,13 +249,163 @@ class Request extends FormRequest
             'resources' => ['array', 'required'],
         ];
 
-        $mergedRules = array_merge($this->commonRules(), $definedRules, $definedBatchRules);
+        $recordRules = array_merge($this->commonRules(), $definedRules);
+
+        foreach ($recordRules as $ruleField => $fieldRules) {
+            $recordRules[$ruleField] = $this->scopeRuleFieldsToBatchRecord((string) $ruleField, $fieldRules);
+        }
+
+        $mergedRules = array_merge($recordRules, $definedBatchRules);
 
         foreach ($mergedRules as $ruleField => $fieldRules) {
             $batchRules["resources.*.{$ruleField}"] = $fieldRules;
         }
 
         return $batchRules;
+    }
+
+    /**
+     * Make the rules of a field read the other fields they name from the same record of a batch request.
+     *
+     * @param string $field
+     * @param mixed $fieldRules
+     * @return mixed
+     */
+    protected function scopeRuleFieldsToBatchRecord(string $field, $fieldRules)
+    {
+        if (is_string($fieldRules)) {
+            return implode('|', $this->scopeRuleFieldsToBatchRecord($field, explode('|', $fieldRules)));
+        }
+
+        $rules = [];
+
+        foreach (Arr::wrap($fieldRules) as $rule) {
+            if ($rule instanceof DateRule || $rule instanceof NumericRule) {
+                $rules = array_merge($rules, explode('|', (string) $rule));
+            } else {
+                $rules[] = $rule instanceof ParameterizedRule ? $rule->toArray() : $rule;
+            }
+        }
+
+        foreach ($rules as $index => $rule) {
+            if (is_string($rule) && Str::contains($rule, ':')) {
+                [$name, $parameters] = explode(':', $rule, 2);
+
+                $rules[$index] = $name.':'.implode(
+                    ',',
+                    $this->prefixRuleFieldParameters($field, $name, explode(',', $parameters), $rules)
+                );
+            } elseif (is_array($rule) && is_string($rule[0] ?? null)) {
+                $rules[$index] = array_merge(
+                    [$rule[0]],
+                    $this->prefixRuleFieldParameters($field, $rule[0], array_slice($rule, 1), $rules)
+                );
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Prefix the parameters of a rule that name a field with the path to the record of a batch request.
+     *
+     * @param string $field
+     * @param string $rule
+     * @param array $parameters
+     * @param array $fieldRules
+     * @return array
+     */
+    protected function prefixRuleFieldParameters(string $field, string $rule, array $parameters, array $fieldRules): array
+    {
+        $rule = Str::studly(trim($rule));
+        $fieldIndexes = [];
+
+        if (in_array($rule, [
+            'Same',
+            'Different',
+            'Confirmed',
+            'InArray',
+            'Prohibits',
+            'RequiredWith',
+            'RequiredWithAll',
+            'RequiredWithout',
+            'RequiredWithoutAll',
+            'PresentWith',
+            'PresentWithAll',
+            'MissingWith',
+            'MissingWithAll',
+            'ExcludeWith',
+            'ExcludeWithout',
+        ], true)) {
+            $fieldIndexes = array_keys($parameters);
+        } elseif (in_array($rule, [
+            'RequiredIf',
+            'RequiredUnless',
+            'RequiredIfAccepted',
+            'RequiredIfDeclined',
+            'PresentIf',
+            'PresentUnless',
+            'MissingIf',
+            'MissingUnless',
+            'ExcludeIf',
+            'ExcludeUnless',
+            'ProhibitedIf',
+            'ProhibitedUnless',
+            'ProhibitedIfAccepted',
+            'ProhibitedIfDeclined',
+            'AcceptedIf',
+            'DeclinedIf',
+        ], true)) {
+            $fieldIndexes = [0];
+        } elseif (in_array($rule, ['Gt', 'Gte', 'Lt', 'Lte'], true)) {
+            $fieldIndexes = is_numeric($parameters[0] ?? null) ? [] : [0];
+        } elseif (in_array($rule, ['After', 'AfterOrEqual', 'Before', 'BeforeOrEqual', 'DateEquals'], true)) {
+            $fieldIndexes = $this->isDateRuleValue($parameters[0] ?? null, $fieldRules) ? [] : [0];
+        }
+
+        foreach ($fieldIndexes as $index) {
+            $parameter = $parameters[$index] ?? null;
+
+            if (
+                is_string($parameter) &&
+                !Str::startsWith($parameter, 'resources.') &&
+                ($rule === 'InArray' || substr_count($parameter, '*') <= substr_count($field, '*'))
+            ) {
+                $parameters[$index] = "resources.*.{$parameter}";
+            }
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * Determine whether the validator reads the parameter of a date rule as a date and not as a field.
+     *
+     * @param mixed $parameter
+     * @param array $fieldRules
+     * @return bool
+     */
+    protected function isDateRuleValue($parameter, array $fieldRules): bool
+    {
+        foreach ($fieldRules as $rule) {
+            if (!is_string($rule) && !is_array($rule)) {
+                continue;
+            }
+
+            [$name, $formats] = ValidationRuleParser::parse($rule);
+
+            if ($name === 'DateFormat' && DateTime::createFromFormat('!'.($formats[0] ?? ''), (string) $parameter)) {
+                return true;
+            }
+        }
+
+        return (bool) rescue(
+            function () use ($parameter) {
+                return @Date::parse($parameter);
+            },
+            false,
+            false
+        );
     }
 
     /**
