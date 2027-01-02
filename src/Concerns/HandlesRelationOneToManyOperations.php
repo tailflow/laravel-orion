@@ -7,6 +7,7 @@ namespace Orion\Concerns;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphOneOrMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Orion\Http\Requests\Request;
 use Orion\Http\Resources\Resource;
@@ -56,7 +57,15 @@ trait HandlesRelationOneToManyOperations
         $this->authorize($this->resolveAbility('show'), $parentEntity);
         $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
 
-        $this->performAssociate($request, $parentEntity, $entity);
+        $relation = $parentEntity->{$this->relation()}();
+
+        $entity->{$relation->getForeignKeyName()} = $relation->getParentKey();
+
+        if ($relation instanceof MorphOneOrMany) {
+            $entity->{$relation->getMorphType()} = $relation->getMorphClass();
+        }
+
+        $this->repositoryInstance->update($entity, []);
 
         $entity = $this->runAssociateFetchQuery($request, $query, $parentEntity, $request->input('related_key'));
 
@@ -137,18 +146,6 @@ trait HandlesRelationOneToManyOperations
     }
 
     /**
-     * Associates the given entity with parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param Model $entity
-     */
-    protected function performAssociate(Request $request, Model $parentEntity, Model $entity): void
-    {
-        $parentEntity->{$this->relation()}()->save($entity);
-    }
-
-    /**
      * The hook is executed after associating relation resource.
      *
      * @param Request $request
@@ -203,7 +200,9 @@ trait HandlesRelationOneToManyOperations
 
         $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
 
-        $this->performDissociate($request, $parentEntity, $entity);
+        $entity->{$parentEntity->{$this->relation()}()->getForeignKeyName()} = null;
+
+        $this->repositoryInstance->update($entity, []);
 
         $entity = $this->relationQueryBuilder->buildQuery($entity::query(), $request)
             ->where(
@@ -287,21 +286,6 @@ trait HandlesRelationOneToManyOperations
     protected function beforeDissociate(Request $request, Model $parentEntity, Model $entity): ?Response
     {
         return null;
-    }
-
-    /**
-     * Dissociates the given entity from its parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param Model $entity
-     */
-    protected function performDissociate(Request $request, Model $parentEntity, Model $entity): void
-    {
-        $foreignKeyName = $parentEntity->{$this->relation()}()->getForeignKeyName();
-
-        $entity->{$foreignKeyName} = null;
-        $entity->save();
     }
 
     /**

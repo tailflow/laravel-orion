@@ -92,6 +92,33 @@ class HasManyRelationOneToManyOperationsTest extends TestCase
     }
 
     /** @test */
+    public function associating_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create();
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts/associate", ['related_key' => $post->id]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'update',
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
     public function associating_relation_resource_with_controller_policies(): void
     {
         $company = factory(Company::class)->create();
@@ -209,6 +236,33 @@ class HasManyRelationOneToManyOperationsTest extends TestCase
         $response = $this->delete("/api/companies/{$company->id}/teams/{$team->id}/dissociate");
 
         $this->assertResourceDissociated($response, $team, 'company');
+    }
+
+    /** @test */
+    public function dissociating_relation_resource_calls_repository_hooks_in_order(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create(['user_id' => $user->id]);
+
+        $repository = $this->usePostRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->delete("/api/users/{$user->id}/posts/{$post->id}/dissociate");
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'update',
+                'beforeUpdate',
+                'beforeSave',
+                'performUpdate',
+                'afterSave',
+                'afterUpdate',
+            ],
+            $repository->calledMethods
+        );
     }
 
     /** @test */
