@@ -25,7 +25,7 @@ done
 
 PHP_VERSIONS=(8.2 8.3 8.4 8.5)
 LARAVEL_VERSIONS=('^12.0' '^13.0')
-DATABASES=(sqlite mysql pgsql)
+DATABASES=(sqlite mysql:9.7 mysql:8.4 pgsql:19.0 pgsql:18.7)
 
 if [[ "$ALL" -eq 0 ]]; then
   PHP_VERSIONS=(8.3)
@@ -33,7 +33,7 @@ if [[ "$ALL" -eq 0 ]]; then
 fi
 
 is_excluded() {
-  grep -qxF "$1 $2 $3" docker/excludes.txt
+  grep -qxF "$1 $2 ${3%%:*}" docker/excludes.txt
 }
 
 cells=()

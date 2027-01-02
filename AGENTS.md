@@ -52,7 +52,7 @@ Name a trait in `src/Concerns` by what it does: `Handles*` for operations and fl
 
 - Run `DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit` in the repository. The suite needs PHPUnit 11, because PHPUnit 12 ignores `/** @test */`.
 - SQL differs between databases. When you change `QueryBuilder`, also run the suite on MySQL and PostgreSQL.
-- Run `docker/run-cell.sh 8.4 '^13.0' sqlite` to run the suite in a container. The arguments are the PHP version, the Laravel constraint, and `sqlite`, `mysql` or `pgsql`.
+- Run `docker/run-cell.sh 8.4 '^13.0' sqlite` to run the suite in a container. The arguments are the PHP version, the Laravel constraint, and `sqlite`, `mysql` or `pgsql`. Add a version to test another database release, such as `pgsql:18.7`.
 - Without Docker, run `LARAVEL_VERSION=^13.0 DATABASE=sqlite bash docker/test.sh`. This updates `vendor`, so run it in a copy of the repository.
 
 ## Compatibility and Delivery

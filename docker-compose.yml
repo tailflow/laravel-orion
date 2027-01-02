@@ -1,6 +1,6 @@
 services:
   mysql:
-    image: mysql:5.7
+    image: mysql:${MYSQL_VERSION:-9.7}
     platform: linux/amd64
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
@@ -12,7 +12,7 @@ services:
       retries: 3
 
   pgsql:
-    image: postgres:10.8
+    image: postgres:${PGSQL_VERSION:-19.0}
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
