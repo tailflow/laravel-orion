@@ -427,6 +427,24 @@ class StandardIndexFilteringOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_filtered_without_value(): void
+    {
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/posts/search',
+            [
+                'filters' => [
+                    ['field' => 'title', 'operator' => '='],
+                ],
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['filters.0.value']]);
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_filtered_by_model_field_with_wildcard_whitelisting(): void
     {
         $matchingTeam = factory(Team::class)->create(['name' => 'match'])->fresh();

@@ -286,7 +286,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                 'sometimes',
                 'in:<,<=,>,>=,=,!=,like,not like,ilike,not ilike,in,not in,all in,any in',
             ],
-            $prefix.'.*.value' => ['nullable'],
+            $prefix.'.*.value' => ["exclude_without:{$prefix}.*.field", 'present', 'nullable'],
             $prefix.'.*.nested' => ['sometimes', 'array',],
         ]);
 
