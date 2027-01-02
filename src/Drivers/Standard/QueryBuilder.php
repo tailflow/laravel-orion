@@ -119,9 +119,13 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
             $or = Arr::get($filterDescriptor, 'type', 'and') === 'or';
 
             if (is_array($childrenDescriptors = Arr::get($filterDescriptor, 'nested'))) {
-                $query->{$or ? 'orWhere' : 'where'}(function ($query) use ($request, $childrenDescriptors) {
-                    $this->applyFiltersToQuery($query, $request, $childrenDescriptors);
-                });
+                $wheresCount = count($baseQuery->wheres);
+
+                $this->applyFiltersToQuery($query, $request, $childrenDescriptors);
+
+                if ($or && count($baseQuery->wheres) > $wheresCount) {
+                    $baseQuery->wheres[$wheresCount]['boolean'] = 'or';
+                }
             } elseif (strpos($filterDescriptor['field'], '.') !== false) {
                 $relation = $this->relationsResolver->relationFromParamConstraint($filterDescriptor['field']);
                 $relationField = $this->relationsResolver->relationFieldFromParamConstraint($filterDescriptor['field']);

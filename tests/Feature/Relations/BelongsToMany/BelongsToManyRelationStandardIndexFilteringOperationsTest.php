@@ -101,6 +101,41 @@ class BelongsToManyRelationStandardIndexFilteringOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_relation_resources_nested_filtered_by_pivot_field(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+
+        $roleA = factory(Role::class)->create();
+        $roleB = factory(Role::class)->create();
+        $roleC = factory(Role::class)->create();
+
+        $user->roles()->attach($roleA, ['custom_name' => 'name-a']);
+        $user->roles()->attach($roleB, ['custom_name' => 'name-b']);
+        $user->roles()->attach($roleC, ['custom_name' => 'name-c']);
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/roles/search", [
+            'filters' => [
+                ['field' => 'pivot.custom_name', 'operator' => '=', 'value' => 'name-a'],
+                [
+                    'type' => 'or',
+                    'nested' => [
+                        ['field' => 'pivot.custom_name', 'operator' => '=', 'value' => 'name-b'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator($user->roles()->where('roles.id', '!=', $roleC->id)->get()->toArray(), "users/{$user->id}/roles/search")
+        );
+    }
+
+    /** @test */
     public function getting_a_list_of_relation_resources_filtered_by_pivot_date_field(): void
     {
         /** @var User $user */
