@@ -25,14 +25,9 @@ trait HandlesStandardBatchOperations
      */
     public function batchStore(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchStoreOperation($request);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request) {
+            return $this->runBatchStoreOperation($request);
+        });
     }
 
     /**
@@ -152,14 +147,9 @@ trait HandlesStandardBatchOperations
      */
     public function batchUpdate(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchUpdateOperation($request);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request) {
+            return $this->runBatchUpdateOperation($request);
+        });
     }
 
     /**
@@ -321,14 +311,9 @@ trait HandlesStandardBatchOperations
      */
     public function batchDestroy(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchDestroyOperation($request);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request) {
+            return $this->runBatchDestroyOperation($request);
+        });
     }
 
     /**
@@ -462,14 +447,9 @@ trait HandlesStandardBatchOperations
      */
     public function batchRestore(Request $request): CollectionResource|AnonymousResourceCollection|Response
     {
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchRestoreOperation($request);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request) {
+            return $this->runBatchRestoreOperation($request);
+        });
     }
 
     /**

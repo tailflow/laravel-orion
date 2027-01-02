@@ -28,14 +28,9 @@ trait HandlesRelationManyToManyOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runAttachOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runAttachOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -273,14 +268,9 @@ trait HandlesRelationManyToManyOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runDetachOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runDetachOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -401,14 +391,9 @@ trait HandlesRelationManyToManyOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runSyncOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runSyncOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -532,14 +517,9 @@ trait HandlesRelationManyToManyOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runToggleOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runToggleOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -655,14 +635,9 @@ trait HandlesRelationManyToManyOperations
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
         $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runUpdatePivotOperation($request, $parentKey, $relatedKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey, $relatedKey) {
+            return $this->runUpdatePivotOperation($request, $parentKey, $relatedKey);
+        });
     }
 
     /**

@@ -32,9 +32,7 @@ abstract class BaseRepository
     {
         $entity = $this->make();
 
-        try {
-            $this->startTransaction();
-
+        return $this->transaction(function () use ($entity, $attributes, $relations) {
             $this->beforeStore($entity, $attributes)
                 ->beforeSave($entity, $attributes)
                 ->performFill($entity, $attributes, $relations)
@@ -42,12 +40,8 @@ abstract class BaseRepository
                 ->afterSave($entity)
                 ->afterStore($entity);
 
-            $this->commitTransaction();
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
-
-        return $entity;
+            return $entity;
+        });
     }
 
     /**
@@ -58,9 +52,7 @@ abstract class BaseRepository
      */
     public function update(Model $entity, array $attributes): Model
     {
-        try {
-            $this->startTransaction();
-
+        return $this->transaction(function () use ($entity, $attributes) {
             $this->beforeUpdate($entity, $attributes)
                 ->beforeSave($entity, $attributes)
                 ->performFill($entity, $attributes)
@@ -68,12 +60,8 @@ abstract class BaseRepository
                 ->afterSave($entity)
                 ->afterUpdate($entity);
 
-            $this->commitTransaction();
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
-
-        return $entity;
+            return $entity;
+        });
     }
 
     /**
@@ -84,19 +72,13 @@ abstract class BaseRepository
      */
     public function destroy(Model $entity, bool $force = false): Model
     {
-        try {
-            $this->startTransaction();
-
+        return $this->transaction(function () use ($entity, $force) {
             $this->beforeDestroy($entity, $force)
                 ->performDestroy($entity, $force)
                 ->afterDestroy($entity);
 
-            $this->commitTransaction();
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
-
-        return $entity;
+            return $entity;
+        });
     }
 
     /**
@@ -106,19 +88,13 @@ abstract class BaseRepository
      */
     public function restore(Model $entity): Model
     {
-        try {
-            $this->startTransaction();
-
+        return $this->transaction(function () use ($entity) {
             $this->beforeRestore($entity)
                 ->performRestore($entity)
                 ->afterRestore($entity);
 
-            $this->commitTransaction();
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
-
-        return $entity;
+            return $entity;
+        });
     }
 
     public function performStore(Model $entity): static

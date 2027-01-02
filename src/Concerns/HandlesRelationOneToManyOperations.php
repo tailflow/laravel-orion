@@ -27,14 +27,9 @@ trait HandlesRelationOneToManyOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runAssociateOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runAssociateOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -183,14 +178,9 @@ trait HandlesRelationOneToManyOperations
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
         $relatedKey = $this->keyResolver->resolveRelationOperationRelatedKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runDissociateOperation($request, $parentKey, $relatedKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey, $relatedKey) {
+            return $this->runDissociateOperation($request, $parentKey, $relatedKey);
+        });
     }
 
     /**

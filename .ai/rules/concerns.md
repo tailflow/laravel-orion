@@ -12,14 +12,9 @@ public function update(Request $request, ...$args): Resource|Response
 {
     $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
-    try {
-        $this->startTransaction();
-        $result = $this->runUpdateOperation($request, $key);
-        $this->commitTransaction();
-        return $result;
-    } catch (Throwable $exception) {
-        $this->rollbackTransactionAndRaise($exception);
-    }
+    return $this->transaction(function () use ($request, $key) {
+        return $this->runUpdateOperation($request, $key);
+    });
 }
 ```
 

@@ -4,69 +4,26 @@ declare(strict_types=1);
 
 namespace Orion\Concerns;
 
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 trait HandlesTransactions
 {
     /**
-     * Start database transaction
+     * Runs the given callback in a database transaction, if transactions are enabled.
      *
-     * @return void
-     */
-    protected function startTransaction(): void
-    {
-        if ($this->transactionsAreEnabled() !== true) {
-            return;
-        }
-
-        DB::beginTransaction();
-    }
-
-    /**
-     * Commit changes to database and finish database
-     * transaction
-     *
-     * @return void
-     */
-    protected function commitTransaction(): void
-    {
-        if ($this->transactionsAreEnabled() !== true) {
-            return;
-        }
-
-        DB::commit();
-    }
-
-    /**
-     * Rollback changes made to database and finish
-     * database transaction
-     *
-     * @return void
-     */
-    protected function rollbackTransaction(): void
-    {
-        if ($this->transactionsAreEnabled() !== true) {
-            return;
-        }
-
-        DB::rollBack();
-    }
-
-    /**
-     * Rollback changes made to database and finish
-     * database transaction and finally raise an exception
-     *
-     * @param Throwable $exception
-     * @return void
-     *
+     * @param Closure $callback
+     * @return mixed
      * @throws Throwable
      */
-    protected function rollbackTransactionAndRaise(Throwable $exception): void
+    protected function transaction(Closure $callback): mixed
     {
-        $this->rollbackTransaction();
+        if ($this->transactionsAreEnabled() !== true) {
+            return $callback();
+        }
 
-        throw $exception;
+        return DB::transaction($callback);
     }
 
     /**

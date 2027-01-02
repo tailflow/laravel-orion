@@ -156,14 +156,9 @@ trait HandlesStandardOperations
      */
     public function store(Request $request): Resource|Response
     {
-        try {
-            $this->startTransaction();
-            $result = $this->runStoreOperation($request);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request) {
+            return $this->runStoreOperation($request);
+        });
     }
 
     /**
@@ -453,14 +448,9 @@ trait HandlesStandardOperations
     {
         $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runUpdateOperation($request, $key);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $key) {
+            return $this->runUpdateOperation($request, $key);
+        });
     }
 
     /**
@@ -626,14 +616,9 @@ trait HandlesStandardOperations
     {
         $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runDestroyOperation($request, $key);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $key) {
+            return $this->runDestroyOperation($request, $key);
+        });
     }
 
     /**
@@ -795,14 +780,9 @@ trait HandlesStandardOperations
     {
         $key = $this->keyResolver->resolveStandardOperationKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runRestoreOperation($request, $key);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $key) {
+            return $this->runRestoreOperation($request, $key);
+        });
     }
 
     /**

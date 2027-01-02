@@ -30,14 +30,9 @@ trait HandlesRelationStandardBatchOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchStoreOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runBatchStoreOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -202,14 +197,9 @@ trait HandlesRelationStandardBatchOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchUpdateOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runBatchUpdateOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -423,14 +413,9 @@ trait HandlesRelationStandardBatchOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchDestroyOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runBatchDestroyOperation($request, $parentKey);
+        });
     }
 
     /**
@@ -607,14 +592,9 @@ trait HandlesRelationStandardBatchOperations
     {
         $parentKey = $this->keyResolver->resolveRelationOperationParentKey($request, $args);
 
-        try {
-            $this->startTransaction();
-            $result = $this->runBatchRestoreOperation($request, $parentKey);
-            $this->commitTransaction();
-            return $result;
-        } catch (Throwable $exception) {
-            $this->rollbackTransactionAndRaise($exception);
-        }
+        return $this->transaction(function () use ($request, $parentKey) {
+            return $this->runBatchRestoreOperation($request, $parentKey);
+        });
     }
 
     /**
