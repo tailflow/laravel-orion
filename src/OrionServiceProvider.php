@@ -20,6 +20,7 @@ use Orion\Http\Controllers\Controller;
 use Orion\Http\Controllers\RelationController;
 use Orion\Http\Middleware\EnforceExpectsJson;
 use Orion\Specs\ResourcesCacheStore;
+use ReflectionClass;
 
 class OrionServiceProvider extends ServiceProvider
 {
@@ -94,6 +95,7 @@ class OrionServiceProvider extends ServiceProvider
 
                 if (
                     class_exists($class) &&
+                    !(new ReflectionClass($class))->isAbstract() &&
                     (
                         is_subclass_of($class, Controller::class) ||
                         is_subclass_of($class, RelationController::class)
