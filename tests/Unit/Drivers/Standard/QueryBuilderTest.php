@@ -18,6 +18,7 @@ use Orion\Tests\Fixtures\App\Models\Team;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\ControllerStub;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\StubModel;
+use Orion\Tests\Unit\Drivers\Standard\Stubs\StubPostMeta;
 use Orion\Tests\Unit\TestCase;
 
 class QueryBuilderTest extends TestCase
@@ -684,6 +685,40 @@ class QueryBuilderTest extends TestCase
         $queryBuilder = new QueryBuilder(
             PostMeta::class,
             new ParamsValidator([], [], ['post.user.name']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applySortingToQuery($query, $request);
+
+        $this->assertSame([$postMetaA->id, $postMetaB->id, $postMetaC->id], $query->pluck('id')->all());
+    }
+
+    /** @test */
+    public function sorting_based_on_has_one_through_relation_fields(): void
+    {
+        $request = $this->makeRequestWithSort(
+            [
+                ['field' => 'user.name'],
+            ]
+        );
+
+        $userA = factory(User::class)->create(['name' => 'user A']);
+        $userB = factory(User::class)->create(['name' => 'user B']);
+        $userC = factory(User::class)->create(['name' => 'user C']);
+
+        $postC = factory(Post::class)->create(['user_id' => $userC->id]);
+        $postA = factory(Post::class)->create(['user_id' => $userA->id]);
+        $postB = factory(Post::class)->create(['user_id' => $userB->id]);
+
+        $postMetaC = factory(PostMeta::class)->create(['post_id' => $postC->id]);
+        $postMetaA = factory(PostMeta::class)->create(['post_id' => $postA->id]);
+        $postMetaB = factory(PostMeta::class)->create(['post_id' => $postB->id]);
+
+        $query = StubPostMeta::query();
+
+        $queryBuilder = new QueryBuilder(
+            StubPostMeta::class,
+            new ParamsValidator([], [], ['user.name']),
             new RelationsResolver([], []),
             new SearchBuilder([])
         );

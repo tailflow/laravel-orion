@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\RelationNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -543,6 +544,17 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                     $relationLocalKey = $this->relationsResolver->relationLocalKeyFromRelationInstance(
                         $relationInstance
                     );
+
+                    if ($relationInstance instanceof HasOneThrough) {
+                        $this->joinRelationTable(
+                            $query,
+                            $relationInstance->getParent()->getTable(),
+                            $relationInstance->getQualifiedFirstKeyName(),
+                            $relationLocalKey
+                        );
+
+                        $relationLocalKey = $relationInstance->getQualifiedParentKeyName();
+                    }
 
                     $this->joinRelationTable($query, $relationTable, $relationForeignKey, $relationLocalKey);
                 }
