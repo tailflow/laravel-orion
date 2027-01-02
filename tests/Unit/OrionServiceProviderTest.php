@@ -2,11 +2,12 @@
 
 namespace Orion\Tests\Unit;
 
-use Illuminate\Support\Facades\File;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Mockery;
-use Orion\Http\Controllers\Controller;
+use Orion\Facades\Orion;
 use Orion\OrionServiceProvider;
-use Orion\Tests\Fixtures\App\Models\Post;
+use Orion\Tests\Unit\Stubs\PostsControllerStub;
 
 class OrionServiceProviderTest extends TestCase
 {
@@ -48,34 +49,60 @@ class OrionServiceProviderTest extends TestCase
     /** @test */
     public function it_registers_discovered_controllers()
     {
-        $provider = new TestableOrionServiceProvider($this->app);
+        $this->discoverStubControllers();
 
-        // Create a mock path that exists
-        $mockPath = sys_get_temp_dir() . '/' . uniqid('orion-test-', true);
-        mkdir($mockPath);
+        $this->assertTrue(Route::has('discovered.posts.index'));
+    }
 
-        // Mock File facade
-        $mockFile = Mockery::mock(\Symfony\Component\Finder\SplFileInfo::class);
-        $mockFile->shouldReceive('getRelativePathname')->andReturn('TestController.php');
+    /** @test */
+    public function it_skips_abstract_controllers()
+    {
+        $this->discoverStubControllers();
 
-        File::shouldReceive('allFiles')->with($mockPath)->once()->andReturn([
-            $mockFile
+        $this->assertFalse(Route::has('discovered.base-apis.index'));
+    }
+
+    /** @test */
+    public function it_skips_controllers_the_application_has_registered()
+    {
+        Orion::resource('articles', PostsControllerStub::class)->only(['index']);
+
+        $this->discoverStubControllers();
+
+        $this->assertTrue(Route::has('articles.index'));
+        $this->assertFalse(Route::has('discovered.posts.index'));
+    }
+
+    /** @test */
+    public function it_keeps_application_routes_ahead_of_discovered_ones()
+    {
+        $route = Route::get('discovered/posts', function () {});
+        $exportRoute = Route::get('discovered/posts/export', [PostsControllerStub::class, 'export']);
+
+        $this->discoverStubControllers();
+
+        $this->assertSame($route, Route::getRoutes()->match(Request::create('discovered/posts')));
+        $this->assertSame($exportRoute, Route::getRoutes()->match(Request::create('discovered/posts/export')));
+        $this->assertTrue(Route::has('discovered.posts.show'));
+    }
+
+    protected function discoverStubControllers(): void
+    {
+        $provider = new class($this->app) extends OrionServiceProvider {
+            protected function pathToNamespace(string $path): string
+            {
+                return 'Orion\\Tests\\Unit\\Stubs';
+            }
+        };
+
+        config([
+            'orion.route_discovery.enabled' => true,
+            'orion.route_discovery.paths' => [__DIR__ . '/Stubs'],
+            'orion.route_discovery.route_prefix' => 'discovered',
+            'orion.route_discovery.route_name_prefix' => 'discovered',
         ]);
 
-        // Mock controller class
-        $controllerClass = 'App\\Http\\Controllers\\Api\\TestController';
-        $controllerMock = Mockery::mock('overload:'.$controllerClass);
-        $controllerMock->shouldReceive('routeDiscoveryEnabled')->once()->andReturn(true);
-        $controllerMock->shouldReceive('registerRoutes')->once();
-
-        config(['orion.route_discovery.paths' => [$mockPath]]);
-
-        $provider->testDiscoverAndRegisterControllers();
-
-        // Clean up
-        if (is_dir($mockPath)) {
-            rmdir($mockPath);
-        }
+        $provider->boot();
     }
 }
 
@@ -84,10 +111,5 @@ class TestableOrionServiceProvider extends OrionServiceProvider
     public function testPathToNamespace(string $path): string
     {
         return $this->pathToNamespace($path);
-    }
-
-    public function testDiscoverAndRegisterControllers(): void
-    {
-        $this->discoverAndRegisterControllers();
     }
 }
