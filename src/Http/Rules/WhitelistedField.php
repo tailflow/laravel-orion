@@ -32,15 +32,12 @@ class WhitelistedField implements Rule
      */
     public function passes($_, $field): bool
     {
-        if (in_array('*', $this->constraints, true)) {
-            return true;
-        }
         if (in_array($field, $this->constraints, true)) {
             return true;
         }
 
         if (strpos($field, '.') === false) {
-            return false;
+            return in_array('*', $this->constraints, true);
         }
 
         $nestedParamConstraints = array_filter(

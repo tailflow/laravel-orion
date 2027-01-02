@@ -17,6 +17,13 @@ class WhitelistedFieldTest extends TestCase
     }
 
     /** @test */
+    public function wildcard_pattern_with_nested_field(): void
+    {
+        $rule = new WhitelistedField(['*']);
+        $this->assertFalse($rule->passes('', 'parent.any-field'));
+    }
+
+    /** @test */
     public function exact_match_root_level_valid_field(): void
     {
         $rule = new WhitelistedField(['some-field', 'another-field']);
