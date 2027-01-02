@@ -358,6 +358,41 @@ class QueryBuilderTest extends TestCase
         $this->assertTrue($posts->contains('id', $postC->id));
     }
 
+    /**
+     * @test
+     * @throws JsonException
+     */
+    public function applying_filters_with_not_in_operator_and_or_type(): void
+    {
+        $request = $this->makeRequestWithFilters(
+            [
+                ['field' => 'title', 'operator' => '=', 'value' => 'test post A'],
+                ['type' => 'or', 'field' => 'title', 'operator' => 'not in', 'value' => ['test post A', 'test post B']],
+            ]
+        );
+
+        $postA = factory(Post::class)->create(['title' => 'test post A']);
+        $postB = factory(Post::class)->create(['title' => 'test post B']);
+        $postC = factory(Post::class)->create(['title' => 'test post C']);
+
+        $query = Post::query();
+
+        $queryBuilder = new QueryBuilder(
+            Post::class,
+            new ParamsValidator([], ['title']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applyFiltersToQuery($query, $request);
+
+        $posts = $query->get();
+
+        $this->assertCount(2, $posts);
+        $this->assertTrue($posts->contains('id', $postA->id));
+        $this->assertFalse($posts->contains('id', $postB->id));
+        $this->assertTrue($posts->contains('id', $postC->id));
+    }
+
     /** @test */
     public function searching_on_model_fields(): void
     {
