@@ -125,14 +125,7 @@ trait HandlesRelationStandardBatchOperations
             return $afterHookResult;
         }
 
-        $entities = $this->getAppendsResolver()->appendToCollection($entities, $request);
-
-        $this->relationsResolver->guardRelationsForCollection(
-            $entities,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->collectionResponse($entities);
+        return $this->collectionResponse($request, $entities);
     }
 
     /**
@@ -283,14 +276,7 @@ trait HandlesRelationStandardBatchOperations
             return $afterHookResult;
         }
 
-        $entities = $this->getAppendsResolver()->appendToCollection($entities, $request);
-
-        $this->relationsResolver->guardRelationsForCollection(
-            $entities,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->collectionResponse($entities);
+        return $this->collectionResponse($request, $entities);
     }
 
     /**
@@ -489,13 +475,7 @@ trait HandlesRelationStandardBatchOperations
             return $afterHookResult;
         }
 
-        $entities = $this->getAppendsResolver()->appendToCollection($entities, $request);
-
-        $this->relationsResolver->guardRelationsForCollection(
-            $entities, $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->collectionResponse($entities);
+        return $this->collectionResponse($request, $entities);
     }
 
     /**
@@ -658,13 +638,7 @@ trait HandlesRelationStandardBatchOperations
             return $afterHookResult;
         }
 
-        $entities = $this->getAppendsResolver()->appendToCollection($entities, $request);
-
-        $this->relationsResolver->guardRelationsForCollection(
-            $entities, $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->collectionResponse($entities);
+        return $this->collectionResponse($request, $entities);
     }
 
     /**

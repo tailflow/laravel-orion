@@ -11,7 +11,9 @@ use Orion\Tests\Feature\TestCase;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\Company;
+use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\Team;
+use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Fixtures\App\Policies\RedPolicy;
 
@@ -134,6 +136,25 @@ class HasManyRelationOneToManyOperationsTest extends TestCase
             'company',
             ['company' => $company->fresh()->toArray()]
         );
+    }
+
+    /** @test */
+    public function associating_relation_resource_with_requested_appends(): void
+    {
+        $user = factory(User::class)->create();
+        $post = factory(Post::class)->create(['title' => 'test post title']);
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            "/api/users/{$user->id}/posts_with_appends/associate?append=slug",
+            [
+                'related_key' => $post->id,
+            ]
+        );
+
+        $this->assertResourceAssociated($response, $user, $post, 'user', ['slug' => 'test-post-title']);
     }
 
     /** @test */

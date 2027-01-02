@@ -65,11 +65,7 @@ trait HandlesRelationOneToManyOperations
             return $afterHookResult;
         }
 
-        $entity = $this->relationsResolver->guardRelations(
-            $entity, $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**
@@ -220,11 +216,7 @@ trait HandlesRelationOneToManyOperations
             return $afterHookResult;
         }
 
-        $entity = $this->relationsResolver->guardRelations(
-            $entity, $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**

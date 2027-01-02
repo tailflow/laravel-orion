@@ -44,14 +44,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entities = $this->getAppendsResolver()->appendToCollection($entities, $request);
-
-        $this->relationsResolver->guardRelationsForCollection(
-            $entities instanceof Paginator ? $entities->getCollection() : $entities,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->collectionResponse($entities);
+        return $this->collectionResponse($request, $entities);
     }
 
     /**
@@ -217,13 +210,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entity = $this->getAppendsResolver()->appendToEntity($entity, $request);
-        $entity = $this->getRelationsResolver()->guardRelations(
-            $entity,
-            $this->getRelationsResolver()->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**
@@ -353,13 +340,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entity = $this->getAppendsResolver()->appendToEntity($entity, $request);
-        $entity = $this->getRelationsResolver()->guardRelations(
-            $entity,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**
@@ -507,13 +488,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entity = $this->getAppendsResolver()->appendToEntity($entity, $request);
-        $entity = $this->getRelationsResolver()->guardRelations(
-            $entity,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**
@@ -674,12 +649,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entity = $this->getAppendsResolver()->appendToEntity($entity, $request);
-        $entity = $this->getRelationsResolver()->guardRelations(
-            $entity, $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**
@@ -823,13 +793,7 @@ trait HandlesStandardOperations
             return $afterHookResult;
         }
 
-        $entity = $this->getAppendsResolver()->appendToEntity($entity, $request);
-        $entity = $this->getRelationsResolver()->guardRelations(
-            $entity,
-            $this->relationsResolver->requestedRelations($request)
-        );
-
-        return $this->entityResponse($entity);
+        return $this->entityResponse($request, $entity);
     }
 
     /**

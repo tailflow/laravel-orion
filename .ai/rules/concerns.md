@@ -38,7 +38,7 @@ Standard single-model writes run in this order:
 4. Run `perform{Operation}`.
 5. Run `before{Operation}Fresh`, then fetch the model again. Destroy does this only for a soft delete.
 6. Store and update run the repository's `afterSave`, then the controller's. Every operation then runs the repository's `after{Operation}`, then the controller's.
-7. Append attributes with `appendToEntity()`, hide relations that were not requested with `guardRelations()`, and return `entityResponse()`.
+7. Return `entityResponse($request, $entity)`, which appends attributes and hides relations that were not requested. Batch operations return `collectionResponse($request, $entities)`.
 
 Build the store query before you save, so that invalid `include` and `with_*` parameters fail before a record exists.
 

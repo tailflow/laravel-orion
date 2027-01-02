@@ -19,6 +19,7 @@ use Orion\Tests\Fixtures\App\Http\Controllers\PostUserController;
 use Orion\Tests\Fixtures\App\Http\Controllers\TeamsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserNotificationsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserPostsController;
+use Orion\Tests\Fixtures\App\Http\Controllers\UserPostsWithAppendsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserRolesController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UsersController;
 
@@ -40,6 +41,7 @@ Route::group(['as' => 'api.', 'prefix' => 'api'], function () {
     Orion::hasManyResource('companies', 'teams', CompanyTeamsController::class);
     Orion::hasManyResource('companies_with_policy', 'teams', CompanyTeamsWithPolicyController::class);
     Orion::hasManyResource('users', 'posts', UserPostsController::class)->withSoftDeletes();
+    Orion::hasManyResource('users', 'posts_with_appends', UserPostsWithAppendsController::class);
     Orion::hasManyResource('access_keys', 'scopes', AccessKeyAccessKeyScopesController::class)->withSoftDeletes();
     Orion::belongsToManyResource('users', 'roles', UserRolesController::class);
     Orion::belongsToManyResource('users', 'notifications', UserNotificationsController::class)->withSoftDeletes();

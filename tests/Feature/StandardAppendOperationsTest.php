@@ -63,4 +63,21 @@ class StandardAppendOperationsTest extends TestCase
 
         $this->assertResourceShown($response, $post->append(['excerpt', 'slug'])->toArray());
     }
+
+    /** @test */
+    public function storing_a_single_resource_with_requested_appends(): void
+    {
+        $payload = ['title' => 'test post title', 'body' => 'test post body'];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post('/api/posts_with_appends?append=slug', $payload);
+
+        $this->assertResourceStored(
+            $response,
+            Post::class,
+            $payload,
+            ['excerpt' => Post::query()->first()->excerpt, 'slug' => 'test-post-title']
+        );
+    }
 }
