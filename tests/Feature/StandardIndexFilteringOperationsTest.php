@@ -492,6 +492,27 @@ class StandardIndexFilteringOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_filtered_by_hidden_relation_field_with_wildcard_whitelisting(): void
+    {
+        $user = factory(User::class)->create();
+        factory(Post::class)->create(['user_id' => $user->id])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/posts_with_wildcards/search',
+            [
+                'filters' => [
+                    ['field' => 'user.password', 'operator' => '=', 'value' => $user->password],
+                ],
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['filters.0.field']]);
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_filtered_by_model_field_using_nullable_value(): void
     {
         $matchingPost = factory(Post::class)->create(['publish_at' => null])->fresh();

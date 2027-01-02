@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orion\Drivers\Standard;
 
 use Illuminate\Support\Facades\Validator;
+use Orion\Contracts\RelationsResolver;
 use Orion\Exceptions\MaxNestedDepthExceededException;
 use Orion\Http\Requests\Request;
 use Orion\Http\Rules\WhitelistedField;
@@ -38,6 +39,16 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
     private array $includableBy;
 
     /**
+     * @var string|null
+     */
+    protected ?string $resourceModelClass;
+
+    /**
+     * @var RelationsResolver|null
+     */
+    protected ?RelationsResolver $relationsResolver;
+
+    /**
      * @inheritDoc
      */
     public function __construct(
@@ -45,13 +56,17 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
         array $filterableBy = [],
         array $sortableBy = [],
         array $aggregatableBy = [],
-        array $includableBy = []
+        array $includableBy = [],
+        ?string $resourceModelClass = null,
+        ?RelationsResolver $relationsResolver = null
     ) {
         $this->exposedScopes = $exposedScopes;
         $this->filterableBy = $filterableBy;
         $this->sortableBy = $sortableBy;
         $this->aggregatableBy = $aggregatableBy;
         $this->includableBy = $includableBy;
+        $this->resourceModelClass = $resourceModelClass;
+        $this->relationsResolver = $relationsResolver;
     }
 
     public function validateScopes(Request $request): void
@@ -87,7 +102,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                 'sort.*.field' => [
                     'required_with:sort',
                     'regex:/^[\w.\_\-\>]+$/',
-                    new WhitelistedField($this->sortableBy),
+                    new WhitelistedField($this->sortableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'sort.*.direction' => ['sometimes', 'in:asc,desc'],
             ]
@@ -144,7 +159,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                         })->all(),
             ],
             [
-                'aggregates.*.field' => new WhitelistedField($this->aggregatableBy),
+                'aggregates.*.field' => new WhitelistedField($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
             ]
         )->validate();
 
@@ -155,37 +170,37 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                     'sometimes',
                     'string',
                     'not_regex:/\\./',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'with_exists' => [
                     'sometimes',
                     'string',
                     'not_regex:/\\./',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'with_min' => [
                     'sometimes',
                     'string',
                     'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'with_max' => [
                     'sometimes',
                     'string',
                     'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'with_avg' => [
                     'sometimes',
                     'string',
                     'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
                 'with_sum' => [
                     'sometimes',
                     'string',
                     'regex:/^[a-z\d,]*\.+[a-z\d,]*$/',
-                    new WhitelistedQueryFields($this->aggregatableBy),
+                    new WhitelistedQueryFields($this->aggregatableBy, $this->resourceModelClass, $this->relationsResolver),
                 ],
             ]
         )->validate();
@@ -282,7 +297,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
             $prefix.'.*.field' => [
                 "required_without:{$prefix}.*.nested",
                 'regex:/^[\w.\_\-\>]+$/',
-                new WhitelistedField($this->filterableBy),
+                new WhitelistedField($this->filterableBy, $this->resourceModelClass, $this->relationsResolver),
             ],
             $prefix.'.*.operator' => [
                 'sometimes',

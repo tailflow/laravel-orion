@@ -58,6 +58,8 @@ class RelationControllerTest extends TestCase
                 'sortableBy' => ['test_sortable_field'],
                 'aggregatableBy' => ['test_aggregatable_field'],
                 'includableBy' => ['testRelation', 'testAlwaysIncludedRelation'],
+                'resourceModelClass' => User::class,
+                'relationsResolver' => $fakeRelationsResolver,
             ]
         )->once()->andReturn($fakeParamsValidator);
 

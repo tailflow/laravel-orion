@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Unit\Http\Rules;
 
+use Orion\Drivers\Standard\RelationsResolver;
 use Orion\Http\Rules\WhitelistedField;
+use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Unit\TestCase;
 
 class WhitelistedFieldTest extends TestCase
@@ -64,5 +66,20 @@ class WhitelistedFieldTest extends TestCase
         $rule = new WhitelistedField(['parent.*']);
         $this->assertFalse($rule->passes('', 'another.parent.some-field'));
         $this->assertFalse($rule->passes('', 'another-parent.some-field'));
+    }
+
+    /** @test */
+    public function wildcard_match_hidden_field(): void
+    {
+        $rule = new WhitelistedField(['*', 'user.*'], Post::class, new RelationsResolver([], []));
+        $this->assertFalse($rule->passes('', 'user.password'));
+        $this->assertTrue($rule->passes('', 'user.name'));
+    }
+
+    /** @test */
+    public function exact_match_hidden_field(): void
+    {
+        $rule = new WhitelistedField(['user.password'], Post::class, new RelationsResolver([], []));
+        $this->assertTrue($rule->passes('', 'user.password'));
     }
 }
