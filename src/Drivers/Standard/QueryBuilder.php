@@ -278,7 +278,7 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
             }
         }
 
-        return $this->buildPivotFilterNestedQueryWhereClause($field, $filterDescriptor, $query);
+        return $this->buildPivotFilterNestedQueryWhereClause($field, $filterDescriptor, $query, $or);
     }
 
     /**
@@ -305,7 +305,8 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                     $query->getTable().".{$field}",
                     $filterDescriptor['operator'] ?? '=',
                     $filterDescriptor['value']
-                )
+                ),
+                $or ? 'or' : 'and'
             );
         } elseif (!is_array($filterDescriptor['value'])) {
             $query->{$or ? 'orWherePivot' : 'wherePivot'}(
@@ -314,10 +315,10 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 $filterDescriptor['value']
             );
         } else {
-            $query->{$or ? 'orWherePivotIn' : 'wherePivotIn'}(
+            $query->wherePivotIn(
                 $field,
                 $filterDescriptor['value'],
-                'and',
+                $or ? 'or' : 'and',
                 $filterDescriptor['operator'] === 'not in'
             );
         }
