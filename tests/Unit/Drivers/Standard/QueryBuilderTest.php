@@ -16,6 +16,7 @@ use Orion\Drivers\Standard\SearchBuilder;
 use Orion\Http\Requests\Request;
 use Orion\Tests\Fixtures\App\Models\Comment;
 use Orion\Tests\Fixtures\App\Models\Post;
+use Orion\Tests\Fixtures\App\Models\PostMeta;
 use Orion\Tests\Fixtures\App\Models\Team;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Unit\Drivers\Standard\Stubs\ControllerStub;
@@ -687,6 +688,40 @@ class QueryBuilderTest extends TestCase
         $this->assertEquals($postC->id, $posts[0]->id);
         $this->assertEquals($postB->id, $posts[1]->id);
         $this->assertEquals($postA->id, $posts[2]->id);
+    }
+
+    /** @test */
+    public function sorting_based_on_nested_relation_fields(): void
+    {
+        $request = $this->makeRequestWithSort(
+            [
+                ['field' => 'post.user.name'],
+            ]
+        );
+
+        $userA = factory(User::class)->create(['name' => 'user A']);
+        $userB = factory(User::class)->create(['name' => 'user B']);
+        $userC = factory(User::class)->create(['name' => 'user C']);
+
+        $postC = factory(Post::class)->create(['user_id' => $userC->id]);
+        $postA = factory(Post::class)->create(['user_id' => $userA->id]);
+        $postB = factory(Post::class)->create(['user_id' => $userB->id]);
+
+        $postMetaC = factory(PostMeta::class)->create(['post_id' => $postC->id]);
+        $postMetaA = factory(PostMeta::class)->create(['post_id' => $postA->id]);
+        $postMetaB = factory(PostMeta::class)->create(['post_id' => $postB->id]);
+
+        $query = PostMeta::query();
+
+        $queryBuilder = new QueryBuilder(
+            PostMeta::class,
+            new ParamsValidator([], [], ['post.user.name']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applySortingToQuery($query, $request);
+
+        $this->assertSame([$postMetaA->id, $postMetaB->id, $postMetaC->id], $query->pluck('id')->all());
     }
 
     /** @test */
