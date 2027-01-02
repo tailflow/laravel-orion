@@ -48,10 +48,19 @@ Name a trait in `src/Concerns` by what it does: `Handles*` for operations and fl
 - Do not use syntax that PHP 8.2 cannot parse in `src/`, such as typed class constants.
 - Before you use a Laravel API in `src/`, confirm that it exists in Laravel 12.23. When versions differ, branch inline with `version_compare(app()->version(), '13.0.0', '>=')`. Do not compare versions as floats, because `12.23` is less than `12.9` as a float.
 
+## Working on `main`
+
+- `main` holds 2.x and `next` holds 3.0. Never merge or rebase `next` into `main`. Make a fix that both need as a separate commit on each branch.
+- This guidance applies to `main` too, but the files are only on `next`. After you switch to `main`, read a rule file with `git show origin/next:.ai/rules/tests.md`.
+- Code on `main` must run on PHP 7.3 and up with Laravel 8 through 13. Where `main` differs from this guidance, such as having no repositories, follow the code on `main`.
+- The `vendor` directory installed on `next` also runs the tests on `main`.
+
 ## Running Tests
 
 - Run `DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit` in the repository. The suite needs PHPUnit 11, because PHPUnit 12 ignores `/** @test */`.
-- SQL differs between databases. When you change `QueryBuilder`, also run the suite on MySQL and PostgreSQL.
+- While you work, run only the tests your change affects, such as `vendor/bin/phpunit --filter StandardIndexSortingOperationsTest` with the same variables.
+- Run the full suite once, when the change is ready to push. Save its output to a file and read failures from there. Run it again only if the code changed after that. CI covers the other PHP, Laravel and database versions.
+- SQL differs between databases. When you change `QueryBuilder`, also run the suite once on MySQL and PostgreSQL.
 - Run `docker/run-cell.sh 8.4 '^13.0' sqlite` to run the suite in a container. The arguments are the PHP version, the Laravel constraint, and `sqlite`, `mysql` or `pgsql`. Add a version to test another database release, such as `pgsql:18.7`.
 - Without Docker, run `LARAVEL_VERSION=^13.0 DATABASE=sqlite bash docker/test.sh`. This updates `vendor`, so run it in a copy of the repository.
 
@@ -81,11 +90,13 @@ Name a trait in `src/Concerns` by what it does: `Handles*` for operations and fl
 
 ## Before You Finish
 
+- Every changed file follows its rules in `.ai/rules` and looks like its closest neighbor.
 - Every new class has an owner in "Where Code Goes" and a neighbor that looks like it.
 - The standard, batch and relation variants still match.
 - Routes, `Http\Requests\Request` and the specifications include the change.
 - Contracts and protected signatures are unchanged, or you asked.
 - The diff contains no new helper, comment, reformatting or unrelated fix, and no method or test that the task works without.
+- Your report to the maintainer is in plain language. It says what an application sees, with an example request, before it names classes. When the maintainer must do something, it lists the steps in order.
 
 === foundation rules ===
 

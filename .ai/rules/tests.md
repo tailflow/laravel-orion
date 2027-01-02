@@ -11,7 +11,7 @@ paths:
 - Use `self::assert*` or `$this->assert*`, whichever the test class already uses.
 - Use the real driver in unit tests. Mock only to check which methods are called. A mocked container does not notice when a controller passes the wrong parameter names.
 - Skip JSON queries on SQLite with `noSupportForJsonDbOperations()`.
-- Extend an existing test before you add one. Ask before you delete a test you did not write. Confirm that a new test fails without your change.
+- Extend an existing test before you add one. When your test checks everything an existing test checks, replace that test and say so. Ask before you delete any other test you did not write. Confirm that a new test fails without your change.
 - Check one behavior per test. Add one test for each behavior you changed and one for the closest case that must keep working, not one for every input.
 - Do not register middleware inside a test. To test an empty query value, which Laravel's middleware turns into `null`, pass `null` to the driver in a unit test.
 - Do not widen the whitelists or change the behavior of a shared fixture controller for one test. Add a small controller with its own route in `tests/Fixtures/routes/api.php`, as `PostsWithAppendsController` does.

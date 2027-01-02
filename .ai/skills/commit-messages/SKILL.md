@@ -9,6 +9,8 @@ The maintainer requires the Conventional Commits standard. Check `git log` for t
 
 ## Format
 
+Put each fix or feature in its own commit, together with its tests.
+
 Write the subject in lowercase after the type, with a scope when the change is limited to one area. Examples:
 
 - `feat: fulltext search strategy`
