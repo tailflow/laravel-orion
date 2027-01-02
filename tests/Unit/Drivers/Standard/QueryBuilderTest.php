@@ -690,6 +690,53 @@ class QueryBuilderTest extends TestCase
     }
 
     /** @test */
+    public function applying_query_aggregates_on_fields_with_underscores(): void
+    {
+        $request = Request::create('/api/users', 'GET', ['with_max' => 'posts.tracking_id']);
+
+        $user = factory(User::class)->create();
+        factory(Post::class)->create(['user_id' => $user->id, 'tracking_id' => 3]);
+        factory(Post::class)->create(['user_id' => $user->id, 'tracking_id' => 7]);
+
+        $query = User::query()->whereKey($user->id);
+
+        $queryBuilder = new QueryBuilder(
+            User::class,
+            new ParamsValidator([], [], [], ['posts.tracking_id']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applyAggregatesToQuery($query, $request);
+
+        $this->assertEquals(7, $query->first()->posts_max_tracking_id);
+    }
+
+    /** @test */
+    public function applying_multiple_query_aggregates_of_the_same_type(): void
+    {
+        $request = Request::create('/api/users', 'GET', ['with_max' => 'posts.stars,posts.position']);
+
+        $user = factory(User::class)->create();
+        factory(Post::class)->create(['user_id' => $user->id, 'stars' => 2, 'position' => 9]);
+        factory(Post::class)->create(['user_id' => $user->id, 'stars' => 5, 'position' => 4]);
+
+        $query = User::query()->whereKey($user->id);
+
+        $queryBuilder = new QueryBuilder(
+            User::class,
+            new ParamsValidator([], [], [], ['posts.stars', 'posts.position']),
+            new RelationsResolver([], []),
+            new SearchBuilder([])
+        );
+        $queryBuilder->applyAggregatesToQuery($query, $request);
+
+        $user = $query->first();
+
+        $this->assertEquals(5, $user->posts_max_stars);
+        $this->assertEquals(9, $user->posts_max_position);
+    }
+
+    /** @test */
     public function soft_deletes_query_constraints_are_not_applied_if_model_is_not_soft_deletable(): void
     {
         $request = new Request();
