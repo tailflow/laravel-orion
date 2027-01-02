@@ -2,9 +2,12 @@
 
 namespace Orion\Tests\Unit;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Mockery;
+use Orion\Facades\Orion;
 use Orion\OrionServiceProvider;
+use Orion\Tests\Unit\Stubs\PostsControllerStub;
 
 class OrionServiceProviderTest extends TestCase
 {
@@ -57,6 +60,30 @@ class OrionServiceProviderTest extends TestCase
         $this->discoverStubControllers();
 
         $this->assertFalse(Route::has('discovered.base-apis.index'));
+    }
+
+    /** @test */
+    public function it_skips_controllers_the_application_has_registered()
+    {
+        Orion::resource('articles', PostsControllerStub::class)->only(['index']);
+
+        $this->discoverStubControllers();
+
+        $this->assertTrue(Route::has('articles.index'));
+        $this->assertFalse(Route::has('discovered.posts.index'));
+    }
+
+    /** @test */
+    public function it_keeps_application_routes_ahead_of_discovered_ones()
+    {
+        $route = Route::get('discovered/posts', function () {});
+        $exportRoute = Route::get('discovered/posts/export', [PostsControllerStub::class, 'export']);
+
+        $this->discoverStubControllers();
+
+        $this->assertSame($route, Route::getRoutes()->match(Request::create('discovered/posts')));
+        $this->assertSame($exportRoute, Route::getRoutes()->match(Request::create('discovered/posts/export')));
+        $this->assertTrue(Route::has('discovered.posts.show'));
     }
 
     protected function discoverStubControllers(): void

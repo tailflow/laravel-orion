@@ -71,13 +71,18 @@ class OrionServiceProvider extends ServiceProvider
         }
 
         if (config('orion.route_discovery.enabled', false)) {
-            $this->discoverAndRegisterControllers();
+            $this->app->booted(function () {
+                if (!$this->app->routesAreCached()) {
+                    $this->discoverAndRegisterControllers();
+                }
+            });
         }
     }
 
     protected function discoverAndRegisterControllers(): void
     {
         $paths = config('orion.route_discovery.paths', []);
+        $routes = app('router')->getRoutes()->getRoutes();
 
         foreach ($paths as $path) {
             if (! is_dir($path)) {
@@ -101,6 +106,10 @@ class OrionServiceProvider extends ServiceProvider
                         is_subclass_of($class, RelationController::class)
                     )
                 ) {
+                    if (collect(app(ResourcesCacheStore::class)->getResources())->contains('controller', $class)) {
+                        continue;
+                    }
+
                     $instance = app($class);
 
                     if (method_exists($instance, 'routeDiscoveryEnabled') && !$instance->routeDiscoveryEnabled()) {
@@ -110,6 +119,10 @@ class OrionServiceProvider extends ServiceProvider
                     $class::registerRoutes();
                 }
             }
+        }
+
+        foreach ($routes as $route) {
+            app('router')->getRoutes()->add($route);
         }
     }
 
