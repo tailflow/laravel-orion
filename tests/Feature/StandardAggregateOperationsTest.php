@@ -548,6 +548,24 @@ class StandardAggregateOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_with_nested_relation_aggregate(): void
+    {
+        Gate::policy(User::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/users/search',
+            [
+                'aggregates' => [
+                    ['relation' => 'posts.user', 'type' => 'count']
+                ]
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['aggregates.0.relation']]);
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_with_unauthorized_field(): void
     {
         if ((float) app()->version() < 8.0) {
