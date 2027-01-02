@@ -190,6 +190,7 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',
@@ -220,11 +221,13 @@ class HasManyRelationStandardUpdateOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',
                 'afterSave',
                 'afterUpdate',
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',

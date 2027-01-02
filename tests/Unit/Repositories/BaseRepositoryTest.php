@@ -73,4 +73,21 @@ class BaseRepositoryTest extends TestCase
 
         $this->assertDatabaseMissing('posts', ['title' => 'test post title']);
     }
+
+    /** @test */
+    public function storing_the_given_model(): void
+    {
+        $repository = new class extends BaseRepository {
+            public function model(): string
+            {
+                return Post::class;
+            }
+        };
+        $post = new Post(['title' => 'test post title']);
+
+        $storedPost = $repository->store(['body' => 'test post body'], $post);
+
+        self::assertSame($post, $storedPost);
+        $this->assertDatabaseHas('posts', ['title' => 'test post title', 'body' => 'test post body']);
+    }
 }

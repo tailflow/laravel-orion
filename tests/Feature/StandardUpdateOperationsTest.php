@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Feature;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Mockery;
 use Orion\Contracts\ComponentsResolver;
+use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
@@ -203,6 +205,7 @@ class StandardUpdateOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',
@@ -211,6 +214,31 @@ class StandardUpdateOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function updating_a_single_resource_keeps_changes_in_repository_after_hook(): void
+    {
+        $post = factory(Post::class)->create(['title' => 'test post title']);
+
+        $repository = new class extends Repository {
+            public bool $titleWasChanged = false;
+
+            public function afterUpdate(Model $entity): static
+            {
+                $this->titleWasChanged = $entity->wasChanged('title');
+
+                return $this;
+            }
+        };
+        $this->app->instance(Repository::class, $repository);
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/posts/{$post->id}", ['title' => 'test post title updated']);
+
+        $response->assertOk();
+        $this->assertTrue($repository->titleWasChanged);
     }
 
     /** @test */
@@ -232,11 +260,13 @@ class StandardUpdateOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',
                 'afterSave',
                 'afterUpdate',
+                'update',
                 'beforeUpdate',
                 'beforeSave',
                 'performUpdate',

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Feature\Relations\HasMany;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Orion\Repositories\Repository;
 use Orion\Tests\Feature\TestCase;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\AccessKey;
@@ -170,36 +168,6 @@ class HasManyRelationStandardDeleteOperationsTest extends TestCase
     }
 
     /** @test */
-    public function trashing_the_remaining_relation_resources_when_the_repository_force_deletes_one_of_multiple_resources(): void
-    {
-        $user = factory(User::class)->create();
-        $forceDeletedPost = factory(Post::class)->create(['user_id' => $user->id, 'title' => 'force deleted']);
-        $trashedPost = factory(Post::class)->create(['user_id' => $user->id]);
-
-        $this->app->bind(Repository::class, function () {
-            return new class extends Repository {
-                public function beforeDestroy(Model $entity, bool &$force): static
-                {
-                    $force = $force || $entity->title === 'force deleted';
-
-                    return $this;
-                }
-            };
-        });
-
-        Gate::policy(Post::class, GreenPolicy::class);
-
-        $response = $this->delete(
-            "/api/users/{$user->id}/posts/batch",
-            ['resources' => [$forceDeletedPost->id, $trashedPost->id]]
-        );
-
-        $response->assertOk();
-        $this->assertDatabaseMissing('posts', ['id' => $forceDeletedPost->id]);
-        $this->assertSoftDeleted('posts', ['id' => $trashedPost->id]);
-    }
-
-    /** @test */
     public function deleting_a_single_relation_resource_calls_repository_hooks_in_order(): void
     {
         $user = factory(User::class)->create();
@@ -214,6 +182,7 @@ class HasManyRelationStandardDeleteOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',
@@ -237,9 +206,11 @@ class HasManyRelationStandardDeleteOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',

@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Feature;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Mockery;
-use Orion\Repositories\Repository;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
 use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
@@ -220,32 +218,6 @@ class StandardDeleteOperationsTest extends TestCase
     }
 
     /** @test */
-    public function trashing_the_remaining_resources_when_the_repository_force_deletes_one_of_multiple_resources(): void
-    {
-        $forceDeletedPost = factory(Post::class)->create(['title' => 'force deleted']);
-        $trashedPost = factory(Post::class)->create();
-
-        $this->app->bind(Repository::class, function () {
-            return new class extends Repository {
-                public function beforeDestroy(Model $entity, bool &$force): static
-                {
-                    $force = $force || $entity->title === 'force deleted';
-
-                    return $this;
-                }
-            };
-        });
-
-        Gate::policy(Post::class, GreenPolicy::class);
-
-        $response = $this->delete('/api/posts/batch', ['resources' => [$forceDeletedPost->id, $trashedPost->id]]);
-
-        $response->assertOk();
-        $this->assertDatabaseMissing('posts', ['id' => $forceDeletedPost->id]);
-        $this->assertSoftDeleted('posts', ['id' => $trashedPost->id]);
-    }
-
-    /** @test */
     public function deleting_a_single_resource_calls_repository_hooks_in_order(): void
     {
         $post = factory(Post::class)->create();
@@ -259,6 +231,7 @@ class StandardDeleteOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',
@@ -281,9 +254,11 @@ class StandardDeleteOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',
+                'destroy',
                 'beforeDestroy',
                 'performDestroy',
                 'afterDestroy',

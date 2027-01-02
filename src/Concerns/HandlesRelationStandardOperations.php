@@ -11,17 +11,12 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphOneOrMany;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
@@ -287,29 +282,63 @@ trait HandlesRelationStandardOperations
         $parentQuery = $this->buildStoreParentFetchQuery($request, $parentKey);
         $parentEntity = $this->runStoreParentFetchQuery($request, $parentQuery, $parentKey);
 
-        $resourceModelClass = $this->resolveResourceModelClass();
+        $this->authorize($this->resolveAbility('create'), [$this->resolveResourceModelClass(), $parentEntity]);
 
-        $this->authorize($this->resolveAbility('create'), [$resourceModelClass, $parentEntity]);
+        $entity = $this->storeEntity(
+            $request,
+            $parentEntity,
+            $this->retrieve($request),
+            $request->input('pivot', [])
+        );
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
 
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Creates new relation resource with the given attributes and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $parentEntity
+     * @param array $attributes
+     * @param array $pivot
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function storeEntity(
+        Request $request,
+        Model $parentEntity,
+        array $attributes,
+        array $pivot
+    ): Model|Response {
+        $relation = $parentEntity->{$this->relation()}();
         $entity = $this->repositoryInstance->make();
-        $attributes = $this->retrieve($request);
+        $parentKeys = [];
+
+        if ($relation instanceof HasOneOrMany) {
+            $parentKeys[] = $relation->getForeignKeyName();
+            $entity->{$relation->getForeignKeyName()} = $relation->getParentKey();
+        }
+
+        if ($relation instanceof MorphOneOrMany) {
+            $parentKeys[] = $relation->getMorphType();
+            $entity->{$relation->getMorphType()} = $relation->getMorphClass();
+        }
 
         $beforeHookResult = $this->beforeStore($request, $parentEntity, $entity, $attributes);
         if ($this->hookResponds($beforeHookResult)) {
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeStore($entity, $attributes);
-
         $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $attributes);
         if ($this->hookResponds($beforeSaveHookResult)) {
             return $beforeSaveHookResult;
         }
 
-        $this->repositoryInstance->beforeSave($entity, $attributes);
-
         if ($this->isOneToOneRelation($parentEntity)) {
-            $query = $this->buildStoreFetchQuery($request, $parentEntity,);
+            $query = $this->buildStoreFetchQuery($request, $parentEntity);
 
             if ($query->exists()) {
                 abort(409, 'Entity already exists.');
@@ -318,13 +347,11 @@ trait HandlesRelationStandardOperations
 
         $query = $this->buildStoreFetchQuery($request, $parentEntity);
 
-        $this->performStore(
-            $request,
-            $parentEntity,
-            $entity,
-            $attributes,
-            $request->input('pivot', [])
-        );
+        $entity = $this->repositoryInstance->store(Arr::except($attributes, $parentKeys), $entity);
+
+        if ($relation instanceof BelongsToMany) {
+            $relation->attach($entity->getKey(), $this->preparePivotFields($pivot));
+        }
 
         $entity = $this->runStoreFetchQuery(
             $request,
@@ -340,21 +367,17 @@ trait HandlesRelationStandardOperations
             $entity = $this->castPivotJsonFields($entity);
         }
 
-        $this->repositoryInstance->afterSave($entity);
-
         $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
         if ($this->hookResponds($afterSaveHookResult)) {
             return $afterSaveHookResult;
         }
-
-        $this->repositoryInstance->afterStore($entity);
 
         $afterHookResult = $this->afterStore($request, $parentEntity, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -408,46 +431,6 @@ trait HandlesRelationStandardOperations
     protected function beforeSave(Request $request, Model $parentEntity, Model $entity, array &$attributes): ?Response
     {
         return null;
-    }
-
-    /**
-     * Fills attributes on the given relation entity and stores it in database.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param Model $entity
-     * @param array $attributes
-     * @param array $pivot
-     */
-    protected function performStore(
-        Request $request,
-        Model $parentEntity,
-        Model $entity,
-        array $attributes,
-        array $pivot
-    ): void {
-        $relation = $parentEntity->{$this->relation()}();
-
-        if ($relation instanceof BelongsTo || $relation instanceof MorphTo) {
-            $relation->associate($entity);
-        }
-
-        if ($relation instanceof HasOne || $relation instanceof MorphOne || $relation instanceof HasMany || $relation instanceof MorphMany) {
-            $entity->{$relation->getForeignKeyName()} = $relation->getParentKey();
-        }
-
-        if ($relation instanceof MorphOne || $relation instanceof MorphMany) {
-            $entity->{$relation->getMorphType()} = $relation->getMorphClass();
-        }
-
-        $this->performFill($request, $parentEntity, $entity, $attributes, $pivot);
-        $this->repositoryInstance->performStore($entity);
-
-        if ($relation instanceof BelongsToMany || $relation instanceof MorphToMany) {
-            $pivotFields = $this->preparePivotFields($pivot);
-
-            $relation->attach($entity->getKey(), $pivotFields);
-        }
     }
 
     /**
@@ -739,54 +722,87 @@ trait HandlesRelationStandardOperations
         $query = $this->buildUpdateFetchQuery($request, $parentEntity);
         $entity = $this->runUpdateFetchQuery($request, $query, $parentEntity, $relatedKey);
 
-        $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
+        $entity = $this->updateEntity(
+            $request,
+            $parentEntity,
+            $entity,
+            $this->retrieve($request),
+            $request->input('pivot', [])
+        );
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
 
-        $attributes = $this->retrieve($request);
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and updates the given relation resource with the given attributes and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $parentEntity
+     * @param Model $entity
+     * @param array $attributes
+     * @param array $pivot
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function updateEntity(
+        Request $request,
+        Model $parentEntity,
+        Model $entity,
+        array $attributes,
+        array $pivot
+    ): Model|Response {
+        $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
 
         $beforeHookResult = $this->beforeUpdate($request, $parentEntity, $entity, $attributes);
         if ($this->hookResponds($beforeHookResult)) {
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeUpdate($entity, $attributes);
-
         $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $attributes);
         if ($this->hookResponds($beforeSaveHookResult)) {
             return $beforeSaveHookResult;
         }
 
-        $this->repositoryInstance->beforeSave($entity, $attributes);
+        $relation = $parentEntity->{$this->relation()}();
+        $parentKeys = [];
 
-        $this->performUpdate(
-            $request,
-            $parentEntity,
-            $entity,
-            $attributes,
-            $request->input('pivot', [])
-        );
+        if ($relation instanceof HasOneOrMany) {
+            $parentKeys[] = $relation->getForeignKeyName();
+        }
 
-        $entity = $this->refreshUpdatedEntity($request, $parentEntity, $relatedKey);
+        if ($relation instanceof MorphOneOrMany) {
+            $parentKeys[] = $relation->getMorphType();
+        }
+
+        $entity = $this->repositoryInstance->update($entity, Arr::except($attributes, $parentKeys));
+
+        if ($relation instanceof BelongsToMany) {
+            if (count($pivotFields = $this->preparePivotFields($pivot))) {
+                $relation->updateExistingPivot($entity->getKey(), $pivotFields);
+            }
+        }
+
+        $entity = $this->refreshUpdatedEntity($request, $parentEntity, $entity->{$this->keyName()});
         $entity = $this->cleanupEntity($entity);
 
         if (count($this->getPivotJson())) {
             $entity = $this->castPivotJsonFields($entity);
         }
 
-        $this->repositoryInstance->afterSave($entity);
-
         $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
         if ($this->hookResponds($afterSaveHookResult)) {
             return $afterSaveHookResult;
         }
-
-        $this->repositoryInstance->afterUpdate($entity);
 
         $afterHookResult = $this->afterUpdate($request, $parentEntity, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -885,34 +901,6 @@ trait HandlesRelationStandardOperations
     }
 
     /**
-     * Fills attributes on the given relation entity and persists changes in database.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param Model $entity
-     * @param array $attributes
-     * @param array $pivot
-     */
-    protected function performUpdate(
-        Request $request,
-        Model $parentEntity,
-        Model $entity,
-        array $attributes,
-        array $pivot
-    ): void {
-        $this->performFill($request, $parentEntity, $entity, $attributes, $pivot);
-        $this->repositoryInstance->performUpdate($entity);
-
-        $relation = $parentEntity->{$this->relation()}();
-
-        if ($relation instanceof BelongsToMany || $relation instanceof MorphToMany) {
-            if (count($pivotFields = $this->preparePivotFields($pivot))) {
-                $relation->updateExistingPivot($entity->getKey(), $pivotFields);
-            }
-        }
-    }
-
-    /**
      * The hook is executed after updating a relation resource.
      *
      * @param Request $request
@@ -971,6 +959,32 @@ trait HandlesRelationStandardOperations
             abort(404);
         }
 
+        $entity = $this->destroyEntity($request, $parentEntity, $entity, $softDeletes, $forceDeletes);
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
+
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and deletes or trashes the given relation resource and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $parentEntity
+     * @param Model $entity
+     * @param bool $softDeletes
+     * @param bool $forceDeletes
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function destroyEntity(
+        Request $request,
+        Model $parentEntity,
+        Model $entity,
+        bool $softDeletes,
+        bool $forceDeletes
+    ): Model|Response {
         $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), [$entity, $parentEntity]);
 
         $beforeHookResult = $this->beforeDestroy($request, $parentEntity, $entity);
@@ -978,16 +992,16 @@ trait HandlesRelationStandardOperations
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeDestroy($entity, $forceDeletes);
+        $entity = $this->repositoryInstance->destroy($entity, $forceDeletes);
 
-        if (!$forceDeletes) {
-            $this->performDestroy($entity);
-
-            if ($softDeletes) {
-                $entity = $this->runDestroyFetchQuery($request, $query, $parentEntity, $relatedKey);
-            }
-        } else {
-            $this->performForceDestroy($entity);
+        if ($softDeletes && !$forceDeletes) {
+            $query = $this->buildDestroyFetchQuery($request, $parentEntity, $softDeletes);
+            $entity = $this->runDestroyFetchQuery(
+                $request,
+                $query,
+                $parentEntity,
+                $entity->{$this->keyName()}
+            );
         }
 
         $entity = $this->cleanupEntity($entity);
@@ -996,14 +1010,12 @@ trait HandlesRelationStandardOperations
             $entity = $this->castPivotJsonFields($entity);
         }
 
-        $this->repositoryInstance->afterDestroy($entity);
-
         $afterHookResult = $this->afterDestroy($request, $parentEntity, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -1082,27 +1094,6 @@ trait HandlesRelationStandardOperations
     }
 
     /**
-     * Deletes or trashes the given relation entity from database.
-     *
-     * @param Model $entity
-     * @throws Throwable
-     */
-    protected function performDestroy(Model $entity): void
-    {
-        $this->repositoryInstance->performDestroy($entity, false);
-    }
-
-    /**
-     * Deletes the given relation entity from database, even if it is soft deletable.
-     *
-     * @param Model $entity
-     */
-    protected function performForceDestroy(Model $entity): void
-    {
-        $this->repositoryInstance->performDestroy($entity, true);
-    }
-
-    /**
      * The hook is executed after deleting a relation resource.
      *
      * @param Request $request
@@ -1154,6 +1145,25 @@ trait HandlesRelationStandardOperations
         $query = $this->buildRestoreFetchQuery($request, $parentEntity);
         $entity = $this->runRestoreFetchQuery($request, $query, $parentEntity, $relatedKey);
 
+        $entity = $this->restoreEntity($request, $parentEntity, $entity);
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
+
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and restores the given relation resource and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $parentEntity
+     * @param Model $entity
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function restoreEntity(Request $request, Model $parentEntity, Model $entity): Model|Response
+    {
         $this->authorize($this->resolveAbility('restore'), [$entity, $parentEntity]);
 
         $beforeHookResult = $this->beforeRestore($request, $parentEntity, $entity);
@@ -1161,25 +1171,27 @@ trait HandlesRelationStandardOperations
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeRestore($entity);
+        $entity = $this->repositoryInstance->restore($entity);
 
-        $this->performRestore($entity);
-
-        $entity = $this->runRestoreFetchQuery($request, $query, $parentEntity, $relatedKey);
+        $query = $this->buildRestoreFetchQuery($request, $parentEntity);
+        $entity = $this->runRestoreFetchQuery(
+            $request,
+            $query,
+            $parentEntity,
+            $entity->{$this->keyName()}
+        );
         $entity = $this->cleanupEntity($entity);
 
         if (count($this->getPivotJson())) {
             $entity = $this->castPivotJsonFields($entity);
         }
 
-        $this->repositoryInstance->afterRestore($entity);
-
         $afterHookResult = $this->afterRestore($request, $parentEntity, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -1254,16 +1266,6 @@ trait HandlesRelationStandardOperations
     }
 
     /**
-     * Restores the given relation entity.
-     *
-     * @param Model|SoftDeletes $entity
-     */
-    protected function performRestore(Model $entity): void
-    {
-        $this->repositoryInstance->performRestore($entity);
-    }
-
-    /**
      * The hook is executed after restoring a relation resource.
      *
      * @param Request $request
@@ -1274,36 +1276,6 @@ trait HandlesRelationStandardOperations
     protected function afterRestore(Request $request, Model $parentEntity, Model $entity): ?Response
     {
         return null;
-    }
-
-    /**
-     * Fills attributes on the given relation entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param Model $entity
-     * @param array $attributes
-     * @param array $pivot
-     */
-    protected function performFill(
-        Request $request,
-        Model $parentEntity,
-        Model $entity,
-        array $attributes,
-        array $pivot
-    ): void {
-        $relation = $parentEntity->{$this->relation()}();
-        $parentKeys = [];
-
-        if ($relation instanceof HasOneOrMany) {
-            $parentKeys[] = $relation->getForeignKeyName();
-        }
-
-        if ($relation instanceof MorphOneOrMany) {
-            $parentKeys[] = $relation->getMorphType();
-        }
-
-        $this->repositoryInstance->performFill($entity, Arr::except($attributes, $parentKeys));
     }
 
     /**

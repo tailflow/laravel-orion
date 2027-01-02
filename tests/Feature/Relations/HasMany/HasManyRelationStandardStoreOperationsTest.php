@@ -179,6 +179,7 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
         $response->assertCreated();
         $this->assertSame(
             [
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',
@@ -187,6 +188,58 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
             ],
             $repository->calledMethods
         );
+    }
+
+    /** @test */
+    public function storing_a_single_relation_resource_sets_parent_key_before_repository_hooks(): void
+    {
+        $user = factory(User::class)->create();
+
+        $repository = new class extends Repository {
+            public mixed $parentKey = null;
+
+            public function beforeStore(Model $entity, array &$attributes): static
+            {
+                $this->parentKey = $entity->user_id;
+
+                return $this;
+            }
+        };
+        $this->app->instance(Repository::class, $repository);
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts", ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertCreated();
+        $this->assertEquals($user->id, $repository->parentKey);
+    }
+
+    /** @test */
+    public function storing_a_single_relation_resource_with_parent_key(): void
+    {
+        $user = factory(User::class)->create();
+        $anotherUser = factory(User::class)->create();
+        $payload = ['title' => 'test post title', 'body' => 'test post body', 'user_id' => $anotherUser->id];
+
+        $this->app->bind(Repository::class, function () {
+            return new class extends Repository {
+                protected function performFill(Model $entity, array $attributes): static
+                {
+                    $entity->fill($attributes);
+
+                    return $this;
+                }
+            };
+        });
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/posts", $payload);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('posts', ['title' => 'test post title', 'user_id' => $user->id]);
+        $this->assertDatabaseMissing('posts', ['user_id' => $anotherUser->id]);
     }
 
     /** @test */
@@ -208,11 +261,13 @@ class HasManyRelationStandardStoreOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',
                 'afterSave',
                 'afterStore',
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',

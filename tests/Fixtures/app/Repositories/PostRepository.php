@@ -17,28 +17,56 @@ class PostRepository extends BaseRepository
         return Post::class;
     }
 
-    public function performStore(Model $entity): static
+    public function store(array $attributes, ?Model $entity = null): Model
+    {
+        $this->calledMethods[] = 'store';
+
+        return parent::store($attributes, $entity);
+    }
+
+    public function update(Model $entity, array $attributes): Model
+    {
+        $this->calledMethods[] = 'update';
+
+        return parent::update($entity, $attributes);
+    }
+
+    public function destroy(Model $entity, bool $force = false): Model
+    {
+        $this->calledMethods[] = 'destroy';
+
+        return parent::destroy($entity, $force);
+    }
+
+    public function restore(Model $entity): Model
+    {
+        $this->calledMethods[] = 'restore';
+
+        return parent::restore($entity);
+    }
+
+    protected function performStore(Model $entity): static
     {
         $this->calledMethods[] = 'performStore';
 
         return parent::performStore($entity);
     }
 
-    public function performUpdate(Model $entity): static
+    protected function performUpdate(Model $entity): static
     {
         $this->calledMethods[] = 'performUpdate';
 
         return parent::performUpdate($entity);
     }
 
-    public function performDestroy(Model $entity, bool $force): static
+    protected function performDestroy(Model $entity, bool $force): static
     {
         $this->calledMethods[] = 'performDestroy';
 
         return parent::performDestroy($entity, $force);
     }
 
-    public function performRestore(Model $entity): static
+    protected function performRestore(Model $entity): static
     {
         $this->calledMethods[] = 'performRestore';
 
@@ -66,7 +94,7 @@ class PostRepository extends BaseRepository
         return parent::beforeSave($entity, $attributes);
     }
 
-    public function beforeDestroy(Model $entity, bool &$force): static
+    public function beforeDestroy(Model $entity, bool $force): static
     {
         $this->calledMethods[] = 'beforeDestroy';
 

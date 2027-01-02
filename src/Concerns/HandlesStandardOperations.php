@@ -163,30 +163,41 @@ trait HandlesStandardOperations
      */
     protected function runStoreOperation(Request $request): Resource|Response
     {
-        $resourceModelClass = $this->resolveResourceModelClass();
+        $this->authorize($this->resolveAbility('create'), $this->resolveResourceModelClass());
 
-        $this->authorize($this->resolveAbility('create'), $resourceModelClass);
+        $entity = $this->storeEntity($request, $this->retrieve($request));
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
 
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Creates new resource with the given attributes and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param array $attributes
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function storeEntity(Request $request, array $attributes): Model|Response
+    {
         $entity = $this->repositoryInstance->make();
-        $attributes = $this->retrieve($request);
 
         $beforeHookResult = $this->beforeStore($request, $entity, $attributes);
         if ($this->hookResponds($beforeHookResult)) {
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeStore($entity, $attributes);
-
         $beforeSaveHookResult = $this->beforeSave($request, $entity, $attributes);
         if ($this->hookResponds($beforeSaveHookResult)) {
             return $beforeSaveHookResult;
         }
 
-        $this->repositoryInstance->beforeSave($entity, $attributes);
-
         $query = $this->buildStoreFetchQuery($request);
 
-        $this->performStore($request, $entity, $attributes);
+        $entity = $this->repositoryInstance->store($attributes, $entity);
 
         $beforeStoreFreshResult = $this->beforeStoreFresh($request, $entity);
         if ($this->hookResponds($beforeStoreFreshResult)) {
@@ -196,21 +207,17 @@ trait HandlesStandardOperations
         $entity = $this->runStoreFetchQuery($request, $query, $entity->{$this->keyName()});
         $entity->wasRecentlyCreated = true;
 
-        $this->repositoryInstance->afterSave($entity);
-
         $afterSaveHookResult = $this->afterSave($request, $entity);
         if ($this->hookResponds($afterSaveHookResult)) {
             return $afterSaveHookResult;
         }
-
-        $this->repositoryInstance->afterStore($entity);
 
         $afterHookResult = $this->afterStore($request, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -237,19 +244,6 @@ trait HandlesStandardOperations
     protected function beforeSave(Request $request, Model $entity, array &$attributes): ?Response
     {
         return null;
-    }
-
-    /**
-     * Fills attributes on the given entity and stores it in database.
-     *
-     * @param Request $request
-     * @param Model $entity
-     * @param array $attributes
-     */
-    protected function performStore(Request $request, Model $entity, array $attributes): void
-    {
-        $this->performFill($request, $entity, $attributes);
-        $this->repositoryInstance->performStore($entity);
     }
 
     /**
@@ -447,48 +441,57 @@ trait HandlesStandardOperations
         $query = $this->buildUpdateFetchQuery($request);
         $entity = $this->runUpdateFetchQuery($request, $query, $key);
 
-        $this->authorize($this->resolveAbility('update'), $entity);
+        $entity = $this->updateEntity($request, $entity, $this->retrieve($request));
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
 
-        $attributes = $this->retrieve($request);
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and updates the given resource with the given attributes and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $entity
+     * @param array $attributes
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function updateEntity(Request $request, Model $entity, array $attributes): Model|Response
+    {
+        $this->authorize($this->resolveAbility('update'), $entity);
 
         $beforeHookResult = $this->beforeUpdate($request, $entity, $attributes);
         if ($this->hookResponds($beforeHookResult)) {
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeUpdate($entity, $attributes);
-
         $beforeSaveHookResult = $this->beforeSave($request, $entity, $attributes);
         if ($this->hookResponds($beforeSaveHookResult)) {
             return $beforeSaveHookResult;
         }
 
-        $this->repositoryInstance->beforeSave($entity, $attributes);
-
-        $this->performUpdate($request, $entity, $attributes);
+        $entity = $this->repositoryInstance->update($entity, $attributes);
 
         $beforeUpdateFreshResult = $this->beforeUpdateFresh($request, $entity);
         if ($this->hookResponds($beforeUpdateFreshResult)) {
             return $beforeUpdateFreshResult;
         }
 
-        $entity = $this->refreshUpdatedEntity($request, $key);
-
-        $this->repositoryInstance->afterSave($entity);
+        $entity = $this->refreshUpdatedEntity($request, $entity->{$this->keyName()});
 
         $afterSaveHookResult = $this->afterSave($request, $entity);
         if ($this->hookResponds($afterSaveHookResult)) {
             return $afterSaveHookResult;
         }
 
-        $this->repositoryInstance->afterUpdate($entity);
-
         $afterHookResult = $this->afterUpdate($request, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -540,19 +543,6 @@ trait HandlesStandardOperations
     protected function beforeUpdate(Request $request, Model $entity, array &$attributes): ?Response
     {
         return null;
-    }
-
-    /**
-     * Fills attributes on the given entity and persists changes in database.
-     *
-     * @param Request $request
-     * @param Model $entity
-     * @param array $attributes
-     */
-    protected function performUpdate(Request $request, Model $entity, array $attributes): void
-    {
-        $this->performFill($request, $entity, $attributes);
-        $this->repositoryInstance->performUpdate($entity);
     }
 
     /**
@@ -617,6 +607,30 @@ trait HandlesStandardOperations
             abort(404);
         }
 
+        $entity = $this->destroyEntity($request, $entity, $softDeletes, $forceDeletes);
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
+
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and deletes or trashes the given resource and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $entity
+     * @param bool $softDeletes
+     * @param bool $forceDeletes
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function destroyEntity(
+        Request $request,
+        Model $entity,
+        bool $softDeletes,
+        bool $forceDeletes
+    ): Model|Response {
         $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), $entity);
 
         $beforeHookResult = $this->beforeDestroy($request, $entity);
@@ -624,32 +638,24 @@ trait HandlesStandardOperations
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeDestroy($entity, $forceDeletes);
+        $entity = $this->repositoryInstance->destroy($entity, $forceDeletes);
 
-        if (!$forceDeletes) {
-            $this->performDestroy($entity);
-
-            if ($softDeletes) {
-                $beforeDestroyFreshResult = $this->beforeDestroyFresh($request, $entity);
-
-                if ($this->hookResponds($beforeDestroyFreshResult)) {
-                    return $beforeDestroyFreshResult;
-                }
-
-                $entity = $this->runDestroyFetchQuery($request, $query, $key);
+        if ($softDeletes && !$forceDeletes) {
+            $beforeDestroyFreshResult = $this->beforeDestroyFresh($request, $entity);
+            if ($this->hookResponds($beforeDestroyFreshResult)) {
+                return $beforeDestroyFreshResult;
             }
-        } else {
-            $this->performForceDestroy($entity);
-        }
 
-        $this->repositoryInstance->afterDestroy($entity);
+            $query = $this->buildDestroyFetchQuery($request, $softDeletes);
+            $entity = $this->runDestroyFetchQuery($request, $query, $entity->{$this->keyName()});
+        }
 
         $afterHookResult = $this->afterDestroy($request, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -690,27 +696,6 @@ trait HandlesStandardOperations
     protected function beforeDestroy(Request $request, Model $entity): ?Response
     {
         return null;
-    }
-
-    /**
-     * Deletes or trashes the given entity from database.
-     *
-     * @param Model $entity
-     * @throws Throwable
-     */
-    protected function performDestroy(Model $entity): void
-    {
-        $this->repositoryInstance->performDestroy($entity, false);
-    }
-
-    /**
-     * Deletes the given entity from database, even if it is soft deletable.
-     *
-     * @param Model $entity
-     */
-    protected function performForceDestroy(Model $entity): void
-    {
-        $this->repositoryInstance->performDestroy($entity, true);
     }
 
     /**
@@ -768,6 +753,24 @@ trait HandlesStandardOperations
         $query = $this->buildRestoreFetchQuery($request);
         $entity = $this->runRestoreFetchQuery($request, $query, $key);
 
+        $entity = $this->restoreEntity($request, $entity);
+        if ($this->hookResponds($entity)) {
+            return $entity;
+        }
+
+        return $this->entityResponse($request, $entity);
+    }
+
+    /**
+     * Authorizes and restores the given resource and runs the hooks around it.
+     *
+     * @param Request $request
+     * @param Model $entity
+     * @return Model|Response
+     * @throws Throwable
+     */
+    protected function restoreEntity(Request $request, Model $entity): Model|Response
+    {
         $this->authorize($this->resolveAbility('restore'), $entity);
 
         $beforeHookResult = $this->beforeRestore($request, $entity);
@@ -775,25 +778,22 @@ trait HandlesStandardOperations
             return $beforeHookResult;
         }
 
-        $this->repositoryInstance->beforeRestore($entity);
+        $entity = $this->repositoryInstance->restore($entity);
 
-        $this->performRestore($entity);
-
-        $beforeHookResult = $this->beforeRestoreFresh($request, $entity);
-        if ($this->hookResponds($beforeHookResult)) {
-            return $beforeHookResult;
+        $beforeRestoreFreshResult = $this->beforeRestoreFresh($request, $entity);
+        if ($this->hookResponds($beforeRestoreFreshResult)) {
+            return $beforeRestoreFreshResult;
         }
 
-        $entity = $this->runRestoreFetchQuery($request, $query, $key);
-
-        $this->repositoryInstance->afterRestore($entity);
+        $query = $this->buildRestoreFetchQuery($request);
+        $entity = $this->runRestoreFetchQuery($request, $query, $entity->{$this->keyName()});
 
         $afterHookResult = $this->afterRestore($request, $entity);
         if ($this->hookResponds($afterHookResult)) {
             return $afterHookResult;
         }
 
-        return $this->entityResponse($request, $entity);
+        return $entity;
     }
 
     /**
@@ -833,16 +833,6 @@ trait HandlesStandardOperations
     }
 
     /**
-     * Restores the given entity.
-     *
-     * @param Model|SoftDeletes $entity
-     */
-    protected function performRestore(Model $entity): void
-    {
-        $this->repositoryInstance->performRestore($entity);
-    }
-
-    /**
      * The hook is executed after force restoring a previously deleted resource but before
      * refreshing the resource.
      *
@@ -865,18 +855,6 @@ trait HandlesStandardOperations
     protected function afterRestore(Request $request, Model $entity): ?Response
     {
         return null;
-    }
-
-    /**
-     * Fills attributes on the given entity.
-     *
-     * @param Request $request
-     * @param Model $entity
-     * @param array $attributes
-     */
-    protected function performFill(Request $request, Model $entity, array $attributes): void
-    {
-        $this->repositoryInstance->performFill($entity, $attributes);
     }
 
     /**

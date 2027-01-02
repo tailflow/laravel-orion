@@ -27,18 +27,22 @@ Split each step into its own protected method, so that applications can override
 | Build the query | `build{Operation}FetchQuery()`, which calls `buildFetchQuery()` |
 | Run the query | `run{Operation}FetchQuery()`, which calls `runFetchQuery()` |
 | Build and run the parent query in a relation operation | `build{Operation}ParentFetchQuery()` and `run{Operation}ParentFetchQuery()` |
-| Change data | `perform{Operation}()` |
+| Change data | `store()`, `update()`, `destroy()` or `restore()` on `$this->repositoryInstance` |
 | Hooks | `before{Operation}()` and `after{Operation}()` |
 
 Standard single-model writes run in this order:
 
-1. Fetch the model, then authorize. Store authorizes first and then makes a new model with the repository.
+1. Fetch the model. Store authorizes first and then makes a new model with the repository.
 2. Read the attributes with `retrieve()` in store and update.
-3. Run `before{Operation}`, then the repository's method of the same name. Store and update then do the same with `beforeSave`.
-4. Run `perform{Operation}`.
+3. Authorize the fetched model, then run the controller's `before{Operation}`. Store and update then run the controller's `beforeSave`.
+4. Call the repository's `store()`, `update()`, `destroy()` or `restore()`. It runs its own `before` hooks, writes, and runs its own `after` hooks, so its hooks see the model as saved.
 5. Run `before{Operation}Fresh`, then fetch the model again. Destroy does this only for a soft delete.
-6. Store and update run the repository's `afterSave`, then the controller's. Every operation then runs the repository's `after{Operation}`, then the controller's.
+6. Store and update run the controller's `afterSave`. Every operation then runs the controller's `after{Operation}`.
 7. Return `entityResponse($request, $entity)`, which appends attributes and hides relations that were not requested. Batch operations return `collectionResponse($request, $entities)`.
+
+Steps 3 to 6 are in a protected `{operation}Entity()` method, such as `updateEntity()`. It returns the model, or the response of a hook. The single operation and the batch operation both call it, so change a step there and not in the loop of a batch operation.
+
+A hook that returns a response stops the operation, and what was written before stays. Only an exception rolls the transaction back.
 
 Build the store query before you save, so that invalid `include` and `with_*` parameters fail before a record exists.
 
@@ -48,7 +52,7 @@ The order of hooks and authorization differs between operations. `show` runs `be
 
 - A hook is `protected`, returns `?Response`, and returns `null` by default. Return its response at once when `$this->hookResponds($result)` is true.
 - Standard hooks receive `(Request $request, Model $entity)`. Relation hooks receive `(Request $request, Model $parentEntity, Model $entity)`. Hooks that run before a save also receive `array &$attributes`. Many-to-many `after` hooks receive the result array by reference.
-- Batch operations also run the single-model hooks for every model.
+- Batch operations run the single-model hooks for every model, because they call the same `{operation}Entity()` method.
 
 ## Keep variants in step
 

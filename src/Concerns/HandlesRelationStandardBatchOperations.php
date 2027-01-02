@@ -48,9 +48,7 @@ trait HandlesRelationStandardBatchOperations
         $parentQuery = $this->buildBatchStoreParentFetchQuery($request, $parentKey);
         $parentEntity = $this->runBatchStoreParentFetchQuery($request, $parentQuery, $parentKey);
 
-        $resourceModelClass = $this->resolveResourceModelClass();
-
-        $this->authorize($this->resolveAbility('create'), [$resourceModelClass, $parentEntity]);
+        $this->authorize($this->resolveAbility('create'), [$this->resolveResourceModelClass(), $parentEntity]);
 
         $beforeHookResult = $this->beforeBatchStore($request, $parentEntity);
         if ($this->hookResponds($beforeHookResult)) {
@@ -61,60 +59,14 @@ trait HandlesRelationStandardBatchOperations
         $entities = collect([]);
 
         foreach ($resources as $resource) {
-            /** @var Model $entity */
-            $entity = $this->repositoryInstance->make();
-
-            $beforeHookResult = $this->beforeStore($request, $parentEntity, $entity, $resource);
-            if ($this->hookResponds($beforeHookResult)) {
-                return $beforeHookResult;
-            }
-
-            $this->repositoryInstance->beforeStore($entity, $resource);
-
-            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $resource);
-            if ($this->hookResponds($beforeSaveHookResult)) {
-                return $beforeSaveHookResult;
-            }
-
-            $this->repositoryInstance->beforeSave($entity, $resource);
-
-            $entityQuery = $this->buildStoreFetchQuery($request, $parentEntity);
-
-            $this->performStore(
+            $entity = $this->storeEntity(
                 $request,
                 $parentEntity,
-                $entity,
                 $resource,
                 Arr::get($resource, 'pivot', [])
             );
-
-            $entity = $this->runStoreFetchQuery(
-                $request,
-                $entityQuery,
-                $parentEntity,
-                $entity->{$this->keyName()}
-            );
-
-            $entity->wasRecentlyCreated = true;
-
-            $entity = $this->cleanupEntity($entity);
-
-            if (count($this->getPivotJson())) {
-                $entity = $this->castPivotJsonFields($entity);
-            }
-
-            $this->repositoryInstance->afterSave($entity);
-
-            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterSaveHookResult)) {
-                return $afterSaveHookResult;
-            }
-
-            $this->repositoryInstance->afterStore($entity);
-
-            $afterHookResult = $this->afterStore($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterHookResult)) {
-                return $afterHookResult;
+            if ($this->hookResponds($entity)) {
+                return $entity;
             }
 
             $entities->push($entity);
@@ -216,59 +168,21 @@ trait HandlesRelationStandardBatchOperations
         $query = $this->buildBatchUpdateFetchQuery($request, $parentEntity);
         $entities = $this->runBatchUpdateFetchQuery($request, $query, $parentEntity);
 
-        foreach ($entities as $entity) {
-            /** @var Model $entity */
-            $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
-
+        foreach ($entities as $index => $entity) {
             $attributes = $this->retrieve($request, "resources.{$entity->{$this->keyName()}}");
 
-            $beforeHookResult = $this->beforeUpdate($request, $parentEntity, $entity, $attributes);
-            if ($this->hookResponds($beforeHookResult)) {
-                return $beforeHookResult;
-            }
-
-            $this->repositoryInstance->beforeUpdate($entity, $attributes);
-
-            $beforeSaveHookResult = $this->beforeSave($request, $parentEntity, $entity, $attributes);
-            if ($this->hookResponds($beforeSaveHookResult)) {
-                return $beforeSaveHookResult;
-            }
-
-            $this->repositoryInstance->beforeSave($entity, $attributes);
-
-            $this->performUpdate(
+            $entity = $this->updateEntity(
                 $request,
                 $parentEntity,
                 $entity,
                 $attributes,
                 Arr::get($attributes, 'pivot', [])
             );
-
-            $entity = $this->refreshUpdatedEntity(
-                $request,
-                $parentEntity,
-                $entity->{$this->keyName()}
-            );
-
-            $entity = $this->cleanupEntity($entity);
-
-            if (count($this->getPivotJson())) {
-                $entity = $this->castPivotJsonFields($entity);
+            if ($this->hookResponds($entity)) {
+                return $entity;
             }
 
-            $this->repositoryInstance->afterSave($entity);
-
-            $afterSaveHookResult = $this->afterSave($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterSaveHookResult)) {
-                return $afterSaveHookResult;
-            }
-
-            $this->repositoryInstance->afterUpdate($entity);
-
-            $afterHookResult = $this->afterUpdate($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterHookResult)) {
-                return $afterHookResult;
-            }
+            $entities[$index] = $entity;
         }
 
         $afterHookResult = $this->afterBatchUpdate($request, $parentEntity, $entities);
@@ -423,51 +337,24 @@ trait HandlesRelationStandardBatchOperations
         }
 
         $softDeletes = $this->softDeletes($this->resolveResourceModelClass());
+        $forceDeletes = $this->forceDeletes($request, $softDeletes);
 
         $query = $this->buildBatchDestroyFetchQuery($request, $parentEntity, $softDeletes);
         $entities = $this->runBatchDestroyFetchQuery($request, $query, $parentEntity);
 
-        foreach ($entities as $entity) {
-            $forceDeletes = $this->forceDeletes($request, $softDeletes);
-
-            /** @var Model $entity */
-            $this->authorize($this->resolveAbility($forceDeletes ? 'forceDelete' : 'delete'), [$entity, $parentEntity]);
-
-            $beforeHookResult = $this->beforeDestroy($request, $parentEntity, $entity);
-            if ($this->hookResponds($beforeHookResult)) {
-                return $beforeHookResult;
+        foreach ($entities as $index => $entity) {
+            $entity = $this->destroyEntity(
+                $request,
+                $parentEntity,
+                $entity,
+                $softDeletes,
+                $forceDeletes
+            );
+            if ($this->hookResponds($entity)) {
+                return $entity;
             }
 
-            $this->repositoryInstance->beforeDestroy($entity, $forceDeletes);
-
-            if (!$forceDeletes) {
-                $this->performDestroy($entity);
-
-                if ($softDeletes) {
-                    $entityQuery = $this->buildDestroyFetchQuery($request, $parentEntity, $softDeletes);
-                    $entity = $this->runDestroyFetchQuery(
-                        $request,
-                        $entityQuery,
-                        $parentEntity,
-                        $entity->{$this->keyName()}
-                    );
-                }
-            } else {
-                $this->performForceDestroy($entity);
-            }
-
-            $entity = $this->cleanupEntity($entity);
-
-            if (count($this->getPivotJson())) {
-                $entity = $this->castPivotJsonFields($entity);
-            }
-
-            $this->repositoryInstance->afterDestroy($entity);
-
-            $afterHookResult = $this->afterDestroy($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterHookResult)) {
-                return $afterHookResult;
-            }
+            $entities[$index] = $entity;
         }
 
         $afterHookResult = $this->afterBatchDestroy($request, $parentEntity, $entities);
@@ -598,39 +485,13 @@ trait HandlesRelationStandardBatchOperations
         $query = $this->buildBatchRestoreFetchQuery($request, $parentEntity);
         $entities = $this->runBatchRestoreFetchQuery($request, $query, $parentEntity);
 
-        foreach ($entities as $entity) {
-            /** @var Model $entity */
-            $this->authorize($this->resolveAbility('restore'), [$entity, $parentEntity]);
-
-            $beforeHookResult = $this->beforeRestore($request, $parentEntity, $entity);
-            if ($this->hookResponds($beforeHookResult)) {
-                return $beforeHookResult;
+        foreach ($entities as $index => $entity) {
+            $entity = $this->restoreEntity($request, $parentEntity, $entity);
+            if ($this->hookResponds($entity)) {
+                return $entity;
             }
 
-            $this->repositoryInstance->beforeRestore($entity);
-
-            $this->performRestore($entity);
-
-            $entityQuery = $this->buildRestoreFetchQuery($request, $parentEntity);
-            $entity = $this->runRestoreFetchQuery(
-                $request,
-                $entityQuery,
-                $parentEntity,
-                $entity->{$this->keyName()}
-            );
-
-            $entity = $this->cleanupEntity($entity);
-
-            if (count($this->getPivotJson())) {
-                $entity = $this->castPivotJsonFields($entity);
-            }
-
-            $this->repositoryInstance->afterRestore($entity);
-
-            $afterHookResult = $this->afterRestore($request, $parentEntity, $entity);
-            if ($this->hookResponds($afterHookResult)) {
-                return $afterHookResult;
-            }
+            $entities[$index] = $entity;
         }
 
         $afterHookResult = $this->afterBatchRestore($request, $parentEntity, $entities);

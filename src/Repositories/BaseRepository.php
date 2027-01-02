@@ -24,18 +24,18 @@ abstract class BaseRepository
 
     /**
      * @param array $attributes
-     * @param array $relations
+     * @param Model|null $entity
      * @return Model
      * @throws Throwable
      */
-    public function store(array $attributes, array $relations = []): Model
+    public function store(array $attributes, ?Model $entity = null): Model
     {
-        $entity = $this->make();
+        $entity = $entity ?? $this->make();
 
-        return $this->transaction(function () use ($entity, $attributes, $relations) {
+        return $this->transaction(function () use ($entity, $attributes) {
             $this->beforeStore($entity, $attributes)
                 ->beforeSave($entity, $attributes)
-                ->performFill($entity, $attributes, $relations)
+                ->performFill($entity, $attributes)
                 ->performStore($entity)
                 ->afterSave($entity)
                 ->afterStore($entity);
@@ -97,34 +97,30 @@ abstract class BaseRepository
         });
     }
 
-    public function performStore(Model $entity): static
+    protected function performStore(Model $entity): static
     {
         $entity->save();
 
         return $this;
     }
 
-    public function performUpdate(Model $entity): static
+    protected function performUpdate(Model $entity): static
     {
         $entity->save();
 
         return $this;
     }
 
-    public function performFill(Model $entity, array $attributes, array $relations = []): static
+    protected function performFill(Model $entity, array $attributes): static
     {
         $entity->fill(
             Arr::except($attributes, array_keys($entity->getDirty()))
         );
 
-        foreach ($relations as $relation => $value) {
-            $entity->setRelation($relation, $value);
-        }
-
         return $this;
     }
 
-    public function performDestroy(Model $entity, bool $force): static
+    protected function performDestroy(Model $entity, bool $force): static
     {
         if ($force) {
             $entity->forceDelete();
@@ -135,7 +131,7 @@ abstract class BaseRepository
         return $this;
     }
 
-    public function performRestore(Model $entity): static
+    protected function performRestore(Model $entity): static
     {
         $entity->restore();
 
@@ -157,7 +153,7 @@ abstract class BaseRepository
         return $this;
     }
 
-    public function beforeDestroy(Model $entity, bool &$force): static
+    public function beforeDestroy(Model $entity, bool $force): static
     {
         return $this;
     }

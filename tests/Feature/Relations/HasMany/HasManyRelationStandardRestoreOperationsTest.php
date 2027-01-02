@@ -126,6 +126,7 @@ class HasManyRelationStandardRestoreOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'restore',
                 'beforeRestore',
                 'performRestore',
                 'afterRestore',
@@ -149,9 +150,11 @@ class HasManyRelationStandardRestoreOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'restore',
                 'beforeRestore',
                 'performRestore',
                 'afterRestore',
+                'restore',
                 'beforeRestore',
                 'performRestore',
                 'afterRestore',

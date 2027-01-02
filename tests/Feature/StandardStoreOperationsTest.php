@@ -8,7 +8,9 @@ use Error;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Mockery;
 use Orion\Repositories\Repository;
+use Orion\Tests\Fixtures\App\Http\Controllers\PostsController;
 use Orion\Tests\Fixtures\App\Http\Requests\PostRequest;
 use Orion\Tests\Fixtures\App\Http\Resources\SampleResource;
 use Orion\Tests\Fixtures\App\Models\Post;
@@ -204,6 +206,41 @@ class StandardStoreOperationsTest extends TestCase
         $response->assertCreated();
         $this->assertSame(
             [
+                'store',
+                'beforeStore',
+                'beforeSave',
+                'performStore',
+                'afterSave',
+                'afterStore',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function storing_a_single_resource_calls_repository_after_hooks_if_controller_hook_returns_response(): void
+    {
+        $repository = $this->usePostRepository();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        app()->bind(
+            PostsController::class,
+            function () {
+                $controllerMock = Mockery::mock(PostsController::class.'[beforeStoreFresh]')
+                    ->shouldAllowMockingProtectedMethods();
+                $controllerMock->shouldReceive('beforeStoreFresh')->once()->andReturn(response()->json([], 403));
+
+                return $controllerMock;
+            }
+        );
+
+        $response = $this->post('/api/posts', ['title' => 'test post title', 'body' => 'test post body']);
+
+        $response->assertStatus(403);
+        $this->assertSame(
+            [
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',
@@ -231,11 +268,13 @@ class StandardStoreOperationsTest extends TestCase
         $response->assertOk();
         $this->assertSame(
             [
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',
                 'afterSave',
                 'afterStore',
+                'store',
                 'beforeStore',
                 'beforeSave',
                 'performStore',
