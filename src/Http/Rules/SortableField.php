@@ -6,8 +6,6 @@ use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Database\Eloquent\RelationNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Orion\Contracts\RelationsResolver;
 
@@ -64,8 +62,7 @@ class SortableField implements Rule
 
             if ($relationInstance instanceof HasMany
                 || $relationInstance instanceof MorphMany
-                || $relationInstance instanceof BelongsToMany
-                || ($relationInstance instanceof HasManyThrough && !$relationInstance instanceof HasOneThrough)) {
+                || $relationInstance instanceof BelongsToMany) {
                 return false;
             }
         }

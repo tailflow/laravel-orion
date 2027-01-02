@@ -7,6 +7,7 @@ use Orion\Http\Rules\SortableField;
 use Orion\Tests\Fixtures\App\Models\Post;
 use Orion\Tests\Fixtures\App\Models\PostMeta;
 use Orion\Tests\Fixtures\App\Models\User;
+use Orion\Tests\Unit\Drivers\Standard\Stubs\StubPostMeta;
 use Orion\Tests\Unit\TestCase;
 
 class SortableFieldTest extends TestCase
@@ -32,6 +33,13 @@ class SortableFieldTest extends TestCase
         $rule = new SortableField(User::class, new RelationsResolver([], []));
         $this->assertFalse($rule->passes('', 'posts.title'));
         $this->assertFalse($rule->passes('', 'roles.name'));
+    }
+
+    /** @test */
+    public function has_many_through_relation_field()
+    {
+        $rule = new SortableField(StubPostMeta::class, new RelationsResolver([], []));
+        $this->assertTrue($rule->passes('', 'users.name'));
     }
 
     /** @test */
