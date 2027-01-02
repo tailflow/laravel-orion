@@ -13,6 +13,7 @@ use Orion\Testing\InteractsWithResources;
 use Orion\Tests\Fixtures\App\Drivers\TwoRouteParameterKeyResolver;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Repositories\PostRepository;
+use Orion\Tests\Fixtures\App\Repositories\UserRepository;
 use Orion\Tests\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -109,5 +110,14 @@ abstract class TestCase extends BaseTestCase
         app()->singleton(PostRepository::class);
 
         return app()->make(PostRepository::class);
+    }
+
+    protected function useUserRepository(): UserRepository
+    {
+        config(['orion.namespaces.repositories' => 'Orion\\Tests\\Fixtures\\App\\Repositories\\']);
+
+        app()->singleton(UserRepository::class);
+
+        return app()->make(UserRepository::class);
     }
 }

@@ -265,4 +265,32 @@ class BelongsToManyRelationStandardUpdateOperationsTest extends TestCase
             ]
         );
     }
+
+    /** @test */
+    public function updating_a_single_relation_resource_updates_pivot_through_parent_repository(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+        $user->roles()->attach($role->id);
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->patch(
+            "/api/users/{$user->id}/roles/{$role->id}",
+            ['name' => 'test updated', 'pivot' => ['custom_name' => 'test value']]
+        );
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'updatePivot',
+                'beforeUpdatePivot',
+                'afterUpdatePivot',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

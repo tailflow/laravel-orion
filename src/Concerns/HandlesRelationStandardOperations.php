@@ -350,7 +350,12 @@ trait HandlesRelationStandardOperations
         $entity = $this->repositoryInstance->store(Arr::except($attributes, $parentKeys), $entity);
 
         if ($relation instanceof BelongsToMany) {
-            $relation->attach($entity->getKey(), $this->preparePivotFields($pivot));
+            $this->parentRepositoryInstance->attach(
+                $parentEntity,
+                $this->relation(),
+                [$entity->getKey() => $this->preparePivotFields($pivot)],
+                true
+            );
         }
 
         $entity = $this->runStoreFetchQuery(
@@ -781,7 +786,12 @@ trait HandlesRelationStandardOperations
 
         if ($relation instanceof BelongsToMany) {
             if (count($pivotFields = $this->preparePivotFields($pivot))) {
-                $relation->updateExistingPivot($entity->getKey(), $pivotFields);
+                $this->parentRepositoryInstance->updatePivot(
+                    $parentEntity,
+                    $this->relation(),
+                    $entity->getKey(),
+                    $pivotFields
+                );
             }
         }
 

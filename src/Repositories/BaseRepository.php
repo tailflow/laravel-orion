@@ -97,6 +97,117 @@ abstract class BaseRepository
         });
     }
 
+    /**
+     * @param Model $entity
+     * @param string $relation
+     * @param array $resources
+     * @param bool $duplicates
+     * @return array
+     * @throws Throwable
+     */
+    public function attach(Model $entity, string $relation, array $resources, bool $duplicates = false): array
+    {
+        return $this->transaction(function () use ($entity, $relation, $resources, $duplicates) {
+            $this->beforeAttach($entity, $relation, $resources);
+
+            if ($duplicates) {
+                $entity->{$relation}()->attach($resources);
+
+                $result = [
+                    'attached' => array_keys($resources),
+                ];
+            } else {
+                $result = $entity->{$relation}()->sync($resources, false);
+            }
+
+            $this->afterAttach($entity, $relation, $result);
+
+            return $result;
+        });
+    }
+
+    /**
+     * @param Model $entity
+     * @param string $relation
+     * @param array $keys
+     * @return array
+     * @throws Throwable
+     */
+    public function detach(Model $entity, string $relation, array $keys): array
+    {
+        return $this->transaction(function () use ($entity, $relation, $keys) {
+            $this->beforeDetach($entity, $relation, $keys);
+
+            $entity->{$relation}()->detach($keys);
+
+            $this->afterDetach($entity, $relation, $keys);
+
+            return $keys;
+        });
+    }
+
+    /**
+     * @param Model $entity
+     * @param string $relation
+     * @param array $resources
+     * @param bool $detaching
+     * @return array
+     * @throws Throwable
+     */
+    public function sync(Model $entity, string $relation, array $resources, bool $detaching = true): array
+    {
+        return $this->transaction(function () use ($entity, $relation, $resources, $detaching) {
+            $this->beforeSync($entity, $relation, $resources);
+
+            $result = $entity->{$relation}()->sync($resources, $detaching);
+
+            $this->afterSync($entity, $relation, $result);
+
+            return $result;
+        });
+    }
+
+    /**
+     * @param Model $entity
+     * @param string $relation
+     * @param array $resources
+     * @return array
+     * @throws Throwable
+     */
+    public function toggle(Model $entity, string $relation, array $resources): array
+    {
+        return $this->transaction(function () use ($entity, $relation, $resources) {
+            $this->beforeToggle($entity, $relation, $resources);
+
+            $result = $entity->{$relation}()->toggle($resources);
+
+            $this->afterToggle($entity, $relation, $result);
+
+            return $result;
+        });
+    }
+
+    /**
+     * @param Model $entity
+     * @param string $relation
+     * @param int|string $relatedKey
+     * @param array $pivot
+     * @return int
+     * @throws Throwable
+     */
+    public function updatePivot(Model $entity, string $relation, int|string $relatedKey, array $pivot): int
+    {
+        return $this->transaction(function () use ($entity, $relation, $relatedKey, $pivot) {
+            $this->beforeUpdatePivot($entity, $relation, $relatedKey, $pivot);
+
+            $result = $entity->{$relation}()->updateExistingPivot($relatedKey, $pivot);
+
+            $this->afterUpdatePivot($entity, $relation, $relatedKey, $pivot);
+
+            return $result;
+        });
+    }
+
     protected function performStore(Model $entity): static
     {
         $entity->save();
@@ -184,6 +295,56 @@ abstract class BaseRepository
     }
 
     public function afterRestore(Model $entity): static
+    {
+        return $this;
+    }
+
+    public function beforeAttach(Model $entity, string $relation, array &$resources): static
+    {
+        return $this;
+    }
+
+    public function afterAttach(Model $entity, string $relation, array $result): static
+    {
+        return $this;
+    }
+
+    public function beforeDetach(Model $entity, string $relation, array &$keys): static
+    {
+        return $this;
+    }
+
+    public function afterDetach(Model $entity, string $relation, array $keys): static
+    {
+        return $this;
+    }
+
+    public function beforeSync(Model $entity, string $relation, array &$resources): static
+    {
+        return $this;
+    }
+
+    public function afterSync(Model $entity, string $relation, array $result): static
+    {
+        return $this;
+    }
+
+    public function beforeToggle(Model $entity, string $relation, array &$resources): static
+    {
+        return $this;
+    }
+
+    public function afterToggle(Model $entity, string $relation, array $result): static
+    {
+        return $this;
+    }
+
+    public function beforeUpdatePivot(Model $entity, string $relation, int|string $relatedKey, array &$pivot): static
+    {
+        return $this;
+    }
+
+    public function afterUpdatePivot(Model $entity, string $relation, int|string $relatedKey, array $pivot): static
     {
         return $this;
     }

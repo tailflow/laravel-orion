@@ -33,7 +33,7 @@ Applications extend Orion's controllers, hooks, drivers and repositories. Treat 
 | Reading keys from route parameters | `Drivers\Standard\KeyResolver` |
 | Finding and binding request, resource, policy and repository classes | `Drivers\Standard\ComponentsResolver` |
 | Validation rules and messages for the request body of each operation | `Http\Requests\Request` |
-| Saving, updating, deleting and restoring a model | `Repositories\BaseRepository` |
+| Saving, updating, deleting and restoring a model, and writing pivot rows | `Repositories\BaseRepository` |
 | Building the JSON response | `Concerns\BuildsResponses` |
 | Routes | A registrar in `src/Http/Routing` |
 | Registering a resource | `Orion`, used through `Facades\Orion` |

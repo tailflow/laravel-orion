@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Orion\Tests\Feature\Relations\BelongsToMany;
 
+use Error;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Orion\Tests\Feature\TestCase;
 use Orion\Tests\Fixtures\App\Http\Requests\RoleRequest;
@@ -12,6 +14,7 @@ use Orion\Tests\Fixtures\App\Models\Role;
 use Orion\Tests\Fixtures\App\Models\User;
 use Orion\Tests\Fixtures\App\Policies\GreenPolicy;
 use Orion\Tests\Fixtures\App\Policies\RedPolicy;
+use Orion\Tests\Fixtures\App\Repositories\UserRepository;
 
 class BelongsToManyRelationStandardStoreOperationsTest extends TestCase
 {
@@ -235,5 +238,52 @@ class BelongsToManyRelationStandardStoreOperationsTest extends TestCase
                 'users' => $role->users->toArray(),
             ]
         );
+    }
+
+    /** @test */
+    public function storing_a_single_relation_resource_attaches_it_through_parent_repository(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/roles", ['name' => 'test stored']);
+
+        $response->assertCreated();
+        $this->assertSame(
+            [
+                'attach',
+                'beforeAttach',
+                'afterAttach',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function storing_a_single_relation_resource_when_an_error_is_thrown_while_attaching(): void
+    {
+        $user = factory(User::class)->create();
+
+        config(['orion.namespaces.repositories' => 'Orion\\Tests\\Fixtures\\App\\Repositories\\']);
+
+        $this->app->bind(UserRepository::class, function () {
+            return new class extends UserRepository {
+                public function afterAttach(Model $entity, string $relation, array $result): static
+                {
+                    throw new Error('Attach failed.');
+                }
+            };
+        });
+
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/roles", ['name' => 'test stored']);
+
+        $response->assertStatus(500);
+        $this->assertDatabaseMissing('roles', ['name' => 'test stored']);
     }
 }

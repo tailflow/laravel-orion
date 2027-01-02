@@ -53,10 +53,12 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), $parentEntity);
 
-        $attachResult = $this->performAttach(
-            $request,
+        $attachResult = $this->parentRepositoryInstance->attach(
             $parentEntity,
-            $this->retrieve($request, 'resources'),
+            $this->relation(),
+            $this->prepareResourcePivotFields(
+                $this->preparePivotResources($this->retrieve($request, 'resources'))
+            ),
             $request->boolean('duplicates')
         );
 
@@ -103,30 +105,6 @@ trait HandlesRelationManyToManyOperations
     protected function runAttachParentFetchQuery(Request $request, Builder $query, int|string $parentKey): Model
     {
         return $this->runParentFetchQuery($request, $query, $parentKey);
-    }
-
-    /**
-     * Attaches the given relation resources to the parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param array $resources
-     * @param bool $duplicates
-     * @return array
-     * @throws BindingResolutionException
-     */
-    protected function performAttach(Request $request, Model $parentEntity, array $resources, bool $duplicates): array
-    {
-        $resources = $this->prepareResourcePivotFields($this->preparePivotResources($resources));
-
-        if ($duplicates) {
-            $parentEntity->{$this->relation()}()->attach($resources);
-            return [
-                'attached' => array_keys($resources),
-            ];
-        }
-
-        return $parentEntity->{$this->relation()}()->sync($resources, false);
     }
 
     /**
@@ -293,10 +271,14 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), $parentEntity);
 
-        $detachResult = $this->performDetach(
-            $request,
+        $detachResult = $this->parentRepositoryInstance->detach(
             $parentEntity,
-            $this->retrieve($request, 'resources')
+            $this->relation(),
+            array_keys(
+                $this->prepareResourcePivotFields(
+                    $this->preparePivotResources($this->retrieve($request, 'resources'))
+                )
+            )
         );
 
         $afterHookResult = $this->afterDetach($request, $parentEntity, $detachResult);
@@ -349,24 +331,6 @@ trait HandlesRelationManyToManyOperations
     }
 
     /**
-     * Detaches the given relation resources from the parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param array $resources
-     * @return array
-     * @throws BindingResolutionException
-     */
-    protected function performDetach(Request $request, Model $parentEntity, array $resources): array
-    {
-        $resources = $this->prepareResourcePivotFields($this->preparePivotResources($resources));
-
-        $parentEntity->{$this->relation()}()->detach(array_keys($resources));
-
-        return array_keys($resources);
-    }
-
-    /**
      * The hook is executed after detaching relation resource.
      *
      * @param Request $request
@@ -416,12 +380,15 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), $parentEntity);
 
-        $syncResult = $this->performSync(
-            $request,
+        $syncResult = $this->parentRepositoryInstance->sync(
             $parentEntity,
-            $this->retrieve($request, 'resources'),
+            $this->relation(),
+            $this->prepareResourcePivotFields(
+                $this->preparePivotResources($this->retrieve($request, 'resources'))
+            ),
             $request->boolean('detaching', true)
         );
+        $syncResult['detached'] = array_values($syncResult['detached']);
 
         $afterHookResult = $this->afterSync($request, $parentEntity, $syncResult);
         if ($this->hookResponds($afterHookResult)) {
@@ -466,30 +433,6 @@ trait HandlesRelationManyToManyOperations
     protected function runSyncParentFetchQuery(Request $request, Builder $query, int|string $parentKey): Model
     {
         return $this->runParentFetchQuery($request, $query, $parentKey);
-    }
-
-    /**
-     * Sync the given relation resources on the parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param array $resources
-     * @param bool $detaching
-     * @return array
-     * @throws BindingResolutionException
-     */
-    protected function performSync(Request $request, Model $parentEntity, array $resources, bool $detaching): array
-    {
-        $resources = $this->prepareResourcePivotFields($this->preparePivotResources($resources));
-
-        $syncResult = $parentEntity->{$this->relation()}()->sync(
-            $resources,
-            $detaching
-        );
-
-        $syncResult['detached'] = array_values($syncResult['detached']);
-
-        return $syncResult;
     }
 
     /**
@@ -542,10 +485,12 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), $parentEntity);
 
-        $toggleResult = $this->performToggle(
-            $request,
+        $toggleResult = $this->parentRepositoryInstance->toggle(
             $parentEntity,
-            $this->retrieve($request, 'resources')
+            $this->relation(),
+            $this->prepareResourcePivotFields(
+                $this->preparePivotResources($this->retrieve($request, 'resources'))
+            )
         );
 
         $afterHookResult = $this->afterToggle($request, $parentEntity, $toggleResult);
@@ -591,22 +536,6 @@ trait HandlesRelationManyToManyOperations
     protected function runToggleParentFetchQuery(Request $request, Builder $query, int|string $parentKey): Model
     {
         return $this->runParentFetchQuery($request, $query, $parentKey);
-    }
-
-    /**
-     * Toggles the given relation resources on the parent entity.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param array $resources
-     * @return array
-     * @throws BindingResolutionException
-     */
-    protected function performToggle(Request $request, Model $parentEntity, array $resources): array
-    {
-        $resources = $this->prepareResourcePivotFields($this->preparePivotResources($resources));
-
-        return $parentEntity->{$this->relation()}()->toggle($resources);
     }
 
     /**
@@ -667,7 +596,13 @@ trait HandlesRelationManyToManyOperations
 
         $this->authorize($this->resolveAbility('update'), [$entity, $parentEntity]);
 
-        $updateResult = $this->performUpdatePivot($request, $parentEntity, $relatedKey, $request->input('pivot', []));
+        $this->parentRepositoryInstance->updatePivot(
+            $parentEntity,
+            $this->relation(),
+            $relatedKey,
+            $this->preparePivotFields($request->input('pivot', []))
+        );
+        $updateResult = [is_numeric($relatedKey) ? (int) $relatedKey : $relatedKey];
 
         $afterHookResult = $this->afterUpdatePivot($request, $parentEntity, $updateResult);
         if ($this->hookResponds($afterHookResult)) {
@@ -716,28 +651,6 @@ trait HandlesRelationManyToManyOperations
     protected function runUpdatePivotParentFetchQuery(Request $request, Builder $query, int|string $parentKey): Model
     {
         return $this->runParentFetchQuery($request, $query, $parentKey);
-    }
-
-    /**
-     * Updates relation resource pivot.
-     *
-     * @param Request $request
-     * @param Model $parentEntity
-     * @param int|string $relatedKey
-     * @param array $pivot
-     * @return array
-     */
-    protected function performUpdatePivot(
-        Request $request,
-        Model $parentEntity,
-        int|string $relatedKey,
-        array $pivot
-    ): array {
-        $pivot = $this->preparePivotFields($pivot);
-
-        $parentEntity->{$this->relation()}()->updateExistingPivot($relatedKey, $pivot);
-
-        return [is_numeric($relatedKey) ? (int) $relatedKey : $relatedKey];
     }
 
     /**

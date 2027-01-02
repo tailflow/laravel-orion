@@ -1059,4 +1059,134 @@ class BelongsToManyRelationManyToManyOperationsTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    /** @test */
+    public function attaching_relation_resources_calls_parent_repository_hooks_in_order(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->post("/api/users/{$user->id}/roles/attach", ['resources' => [$role->id]]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'attach',
+                'beforeAttach',
+                'afterAttach',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function detaching_relation_resources_calls_parent_repository_hooks_in_order(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+        $user->roles()->attach($role->id);
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->delete("/api/users/{$user->id}/roles/detach", ['resources' => [$role->id]]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'detach',
+                'beforeDetach',
+                'afterDetach',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function syncing_relation_resources_calls_parent_repository_hooks_in_order(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/roles/sync", ['resources' => [$role->id]]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'sync',
+                'beforeSync',
+                'afterSync',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function toggling_relation_resources_calls_parent_repository_hooks_in_order(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->patch("/api/users/{$user->id}/roles/toggle", ['resources' => [$role->id]]);
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'toggle',
+                'beforeToggle',
+                'afterToggle',
+            ],
+            $repository->calledMethods
+        );
+    }
+
+    /** @test */
+    public function updating_pivot_of_relation_resource_calls_parent_repository_hooks_in_order(): void
+    {
+        /** @var User $user */
+        $user = factory(User::class)->create();
+        $role = factory(Role::class)->create();
+        $user->roles()->attach($role->id);
+
+        $repository = $this->useUserRepository();
+
+        Gate::policy(User::class, GreenPolicy::class);
+        Gate::policy(Role::class, GreenPolicy::class);
+
+        $response = $this->patch(
+            "/api/users/{$user->id}/roles/{$role->id}/pivot",
+            ['pivot' => ['custom_name' => 'test value']]
+        );
+
+        $response->assertOk();
+        $this->assertSame(
+            [
+                'updatePivot',
+                'beforeUpdatePivot',
+                'afterUpdatePivot',
+            ],
+            $repository->calledMethods
+        );
+    }
 }

@@ -17,6 +17,7 @@ use Orion\Concerns\HandlesRelationStandardOperations;
 use Orion\Contracts\ComponentsResolver;
 use Orion\Contracts\QueryBuilder;
 use Orion\Exceptions\BindingException;
+use Orion\Repositories\BaseRepository;
 
 abstract class RelationController extends BaseController
 {
@@ -31,6 +32,11 @@ abstract class RelationController extends BaseController
      * @var string|null $policy
      */
     protected ?string $parentPolicy = null;
+
+    /**
+     * @var string|null $parentRepository
+     */
+    protected ?string $parentRepository = null;
 
     /**
      * The list of pivot fields that can be set upon relation resource creation or update.
@@ -55,6 +61,11 @@ abstract class RelationController extends BaseController
      * @var ComponentsResolver $parentComponentsResolver
      */
     protected ComponentsResolver $parentComponentsResolver;
+
+    /**
+     * @var BaseRepository $parentRepositoryInstance
+     */
+    protected BaseRepository $parentRepositoryInstance;
 
     /**
      * RelationController constructor.
@@ -96,6 +107,30 @@ abstract class RelationController extends BaseController
         }
 
         return $gate;
+    }
+
+    /**
+     * Resolves the classes of the controller components, including the repository of the parent model.
+     */
+    protected function resolveComponents(): void
+    {
+        parent::resolveComponents();
+
+        if (!$this->parentRepository) {
+            $this->setParentRepository($this->parentComponentsResolver->resolveRepositoryClass());
+        }
+    }
+
+    /**
+     * Instantiates the controller components, including the repository of the parent model.
+     */
+    protected function instantiateComponents(): void
+    {
+        $this->parentRepositoryInstance = $this->parentComponentsResolver->instantiateRepository(
+            $this->getParentRepository()
+        );
+
+        parent::instantiateComponents();
     }
 
     /**
@@ -145,6 +180,25 @@ abstract class RelationController extends BaseController
     public function setParentPolicy(string $policy): self
     {
         $this->parentPolicy = $policy;
+
+        return $this;
+    }
+
+    /**
+     * @return string
+     */
+    public function getParentRepository(): string
+    {
+        return $this->parentRepository;
+    }
+
+    /**
+     * @param string $repositoryClass
+     * @return $this
+     */
+    public function setParentRepository(string $repositoryClass): self
+    {
+        $this->parentRepository = $repositoryClass;
 
         return $this;
     }
