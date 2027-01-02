@@ -126,6 +126,13 @@ abstract class BaseController extends \Illuminate\Routing\Controller
                 'resourceModelClass' => $this->resolveResourceModelClass(),
             ]
         );
+        $this->relationsResolver = App::makeWith(
+            RelationsResolver::class,
+            [
+                'includableRelations' => $this->includes(),
+                'alwaysIncludedRelations' => $this->alwaysIncludes(),
+            ]
+        );
         $this->paramsValidator = App::makeWith(
             ParamsValidator::class,
             [
@@ -134,13 +141,8 @@ abstract class BaseController extends \Illuminate\Routing\Controller
                 'sortableBy' => $this->sortableBy(),
                 'aggregatableBy' => $this->aggregates(),
                 'includableBy' => array_merge($this->includes(), $this->alwaysIncludes()),
-            ]
-        );
-        $this->relationsResolver = App::makeWith(
-            RelationsResolver::class,
-            [
-                'includableRelations' => $this->includes(),
-                'alwaysIncludedRelations' => $this->alwaysIncludes(),
+                'resourceModelClass' => $this->resolveResourceModelClass(),
+                'relationsResolver' => $this->relationsResolver,
             ]
         );
         $this->paginator = App::makeWith(

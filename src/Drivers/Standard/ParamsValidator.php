@@ -3,8 +3,10 @@
 namespace Orion\Drivers\Standard;
 
 use Illuminate\Support\Facades\Validator;
+use Orion\Contracts\RelationsResolver;
 use Orion\Exceptions\MaxNestedDepthExceededException;
 use Orion\Http\Requests\Request;
+use Orion\Http\Rules\SortableField;
 use Orion\Http\Rules\WhitelistedField;
 use Orion\Http\Rules\WhitelistedQueryFields;
 
@@ -36,6 +38,16 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
     private $includableBy;
 
     /**
+     * @var string|null
+     */
+    protected $resourceModelClass;
+
+    /**
+     * @var RelationsResolver|null
+     */
+    protected $relationsResolver;
+
+    /**
      * @inheritDoc
      */
     public function __construct(
@@ -43,13 +55,17 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
         array $filterableBy = [],
         array $sortableBy = [],
         array $aggregatableBy = [],
-        array $includableBy = []
+        array $includableBy = [],
+        ?string $resourceModelClass = null,
+        ?RelationsResolver $relationsResolver = null
     ) {
         $this->exposedScopes = $exposedScopes;
         $this->filterableBy = $filterableBy;
         $this->sortableBy = $sortableBy;
         $this->aggregatableBy = $aggregatableBy;
         $this->includableBy = $includableBy;
+        $this->resourceModelClass = $resourceModelClass;
+        $this->relationsResolver = $relationsResolver;
     }
 
     public function validateScopes(Request $request): void
@@ -86,6 +102,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                     'required_with:sort',
                     'regex:/^[\w.\_\-\>]+$/',
                     new WhitelistedField($this->sortableBy),
+                    new SortableField($this->resourceModelClass, $this->relationsResolver),
                 ],
                 'sort.*.direction' => ['sometimes', 'in:asc,desc'],
             ]
