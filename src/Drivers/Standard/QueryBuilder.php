@@ -519,29 +519,32 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                     continue;
                 }
 
-                /**
-                 * @var Relation $relationInstance
-                 */
-                $relationInstance = $this->relationsResolver->relationInstanceFromParamConstraint(
-                    $this->resourceModelClass,
-                    $sortableField
-                );
+                $relationPath = [];
 
-                if ($relationInstance instanceof MorphTo) {
-                    continue;
-                }
+                foreach (explode('.', $relation) as $relationName) {
+                    $relationPath[] = $relationName;
 
-                $relationTable = $this->relationsResolver->relationTableFromRelationInstance($relationInstance);
-                $relationForeignKey = $this->relationsResolver->relationForeignKeyFromRelationInstance(
-                    $relationInstance
-                );
-                $relationLocalKey = $this->relationsResolver->relationLocalKeyFromRelationInstance($relationInstance);
+                    /**
+                     * @var Relation $relationInstance
+                     */
+                    $relationInstance = $this->relationsResolver->relationInstanceFromParamConstraint(
+                        $this->resourceModelClass,
+                        implode('.', $relationPath).".{$relationField}"
+                    );
 
-                $requiresJoin = collect($query->toBase()->joins ?? [])
-                    ->where('table', $relationTable)->isEmpty();
+                    if ($relationInstance instanceof MorphTo) {
+                        continue 2;
+                    }
 
-                if ($requiresJoin) {
-                    $query->leftJoin($relationTable, $relationForeignKey, '=', $relationLocalKey);
+                    $relationTable = $this->relationsResolver->relationTableFromRelationInstance($relationInstance);
+                    $relationForeignKey = $this->relationsResolver->relationForeignKeyFromRelationInstance(
+                        $relationInstance
+                    );
+                    $relationLocalKey = $this->relationsResolver->relationLocalKeyFromRelationInstance(
+                        $relationInstance
+                    );
+
+                    $this->joinRelationTable($query, $relationTable, $relationForeignKey, $relationLocalKey);
                 }
 
                 $qualifiedRelationFieldName = $this->relationsResolver->getQualifiedRelationFieldName($relationInstance,  $relationField);
@@ -551,6 +554,25 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
             } else {
                 $query->orderBy($this->getQualifiedFieldName($sortableField), $direction);
             }
+        }
+    }
+
+    /**
+     * Join the given relation table to the query, unless it is already joined.
+     *
+     * @param Builder|Relation $query
+     * @param string $table
+     * @param string $foreignKey
+     * @param string $localKey
+     * @return void
+     */
+    protected function joinRelationTable($query, string $table, string $foreignKey, string $localKey): void
+    {
+        $requiresJoin = collect($query->toBase()->joins ?? [])
+            ->where('table', $table)->isEmpty();
+
+        if ($requiresJoin) {
+            $query->leftJoin($table, $foreignKey, '=', $localKey);
         }
     }
 
