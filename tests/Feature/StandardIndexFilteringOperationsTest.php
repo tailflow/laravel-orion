@@ -298,6 +298,31 @@ class StandardIndexFilteringOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_filtered_by_model_field_using_not_in_operator_and_or_type(): void
+    {
+        $matchingPost = factory(Post::class)->create(['title' => 'match'])->fresh();
+        $anotherMatchingPost = factory(Post::class)->create(['title' => 'another match'])->fresh();
+        factory(Post::class)->create(['title' => 'different'])->fresh();
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/posts/search',
+            [
+                'filters' => [
+                    ['field' => 'title', 'operator' => '=', 'value' => 'match'],
+                    ['type' => 'or', 'field' => 'title', 'operator' => 'not in', 'value' => ['match', 'different']],
+                ],
+            ]
+        );
+
+        $this->assertResourcesPaginated(
+            $response,
+            $this->makePaginator([$matchingPost, $anotherMatchingPost], 'posts/search')
+        );
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_filtered_by_field_in_json_column(): void
     {
         $matchingPost = factory(Post::class)->create(['meta' => ['nested_field' => 'match']])->fresh();

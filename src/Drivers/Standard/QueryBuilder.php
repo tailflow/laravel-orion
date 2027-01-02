@@ -246,10 +246,10 @@ class QueryBuilder implements \Orion\Contracts\QueryBuilder
                 });
             }
         } else {
-            $query->{$or ? 'orWhereIn' : 'whereIn'}(
+            $query->whereIn(
                 $field,
                 $filterDescriptor['value'],
-                'and',
+                $or ? 'or' : 'and',
                 $filterDescriptor['operator'] === 'not in'
             );
         }
