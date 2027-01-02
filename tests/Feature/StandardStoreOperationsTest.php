@@ -79,8 +79,6 @@ class StandardStoreOperationsTest extends TestCase
     /** @test */
     public function storing_a_single_resource_when_an_error_is_thrown_inside_a_transaction(): void
     {
-        config(['orion.transactions.enabled' => true]);
-
         $payload = ['title' => 'test post title', 'body' => 'test post body'];
 
         Gate::policy(Post::class, GreenPolicy::class);
@@ -93,6 +91,25 @@ class StandardStoreOperationsTest extends TestCase
 
         $response->assertStatus(500);
         $this->assertDatabaseMissing('posts', $payload);
+    }
+
+    /** @test */
+    public function storing_a_single_resource_when_an_error_is_thrown_with_transactions_disabled(): void
+    {
+        config(['orion.transactions.enabled' => false]);
+
+        $payload = ['title' => 'test post title', 'body' => 'test post body'];
+
+        Gate::policy(Post::class, GreenPolicy::class);
+
+        Post::created(function () {
+            throw new Error('Store failed.');
+        });
+
+        $response = $this->post('/api/posts', $payload);
+
+        $response->assertStatus(500);
+        $this->assertDatabaseHas('posts', $payload);
     }
 
     /** @test */

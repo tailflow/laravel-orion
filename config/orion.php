@@ -36,7 +36,7 @@ return [
         ],
     ],
     'transactions' => [
-        'enabled' => false,
+        'enabled' => true,
     ],
     'search' => [
         'case_sensitive' => false,
