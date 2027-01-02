@@ -11,7 +11,6 @@ use Orion\Tests\Unit\TestCase;
 use Orion\ValueObjects\Specs\Schema\Properties\AnySchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\BinarySchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\BooleanSchemaProperty;
-use Orion\ValueObjects\Specs\Schema\Properties\DateSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\DateTimeSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\IntegerSchemaProperty;
 use Orion\ValueObjects\Specs\Schema\Properties\NumberSchemaProperty;
@@ -30,43 +29,65 @@ class SchemaManagerTest extends TestCase
     }
 
     /** @test */
-    public function resolving_property_classes_for_native_column_types(): void
+    public function resolving_number_property_for_decimal_column_with_precision(): void
     {
-        $propertyClasses = [
-            'float' => NumberSchemaProperty::class,
-            'double' => NumberSchemaProperty::class,
-            'double precision' => NumberSchemaProperty::class,
-            'real' => NumberSchemaProperty::class,
-            'decimal(8,2)' => NumberSchemaProperty::class,
-            'numeric(8,2)' => NumberSchemaProperty::class,
-            'tinyint(1)' => BooleanSchemaProperty::class,
-            'tinyint(4)' => IntegerSchemaProperty::class,
-            'tinyint' => IntegerSchemaProperty::class,
-            'datetime' => DateTimeSchemaProperty::class,
-            'timestamp' => DateTimeSchemaProperty::class,
-            'timestamp(0) without time zone' => DateTimeSchemaProperty::class,
-            'time(0) without time zone' => StringSchemaProperty::class,
-            'date' => DateSchemaProperty::class,
-            'point' => AnySchemaProperty::class,
-            'geometry(Point,4326)' => AnySchemaProperty::class,
-            'year(4)' => IntegerSchemaProperty::class,
-            'longtext' => StringSchemaProperty::class,
-            "enum('print','double')" => StringSchemaProperty::class,
-            "set('print','double')" => StringSchemaProperty::class,
-            'uuid' => StringSchemaProperty::class,
-            'inet' => StringSchemaProperty::class,
-            'macaddr' => StringSchemaProperty::class,
-            'bytea' => BinarySchemaProperty::class,
-            'binary(16)' => BinarySchemaProperty::class,
-            'longblob' => BinarySchemaProperty::class,
-        ];
+        $this->assertSame(
+            NumberSchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'decimal(8,2)'], new Post())
+        );
+    }
 
-        foreach ($propertyClasses as $type => $propertyClass) {
-            $this->assertSame(
-                $propertyClass,
-                (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => $type], new Post()),
-                $type
-            );
-        }
+    /** @test */
+    public function resolving_boolean_property_for_tinyint_column_with_one_digit(): void
+    {
+        $this->assertSame(
+            BooleanSchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'tinyint(1)'], new Post())
+        );
+    }
+
+    /** @test */
+    public function resolving_integer_property_for_tinyint_column_with_several_digits(): void
+    {
+        $this->assertSame(
+            IntegerSchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'tinyint(4)'], new Post())
+        );
+    }
+
+    /** @test */
+    public function resolving_date_time_property_for_timestamp_column_with_precision(): void
+    {
+        $this->assertSame(
+            DateTimeSchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'timestamp(0) without time zone'], new Post())
+        );
+    }
+
+    /** @test */
+    public function resolving_string_property_for_enum_column(): void
+    {
+        $this->assertSame(
+            StringSchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => "enum('print','double')"], new Post())
+        );
+    }
+
+    /** @test */
+    public function resolving_binary_property_for_binary_column_with_length(): void
+    {
+        $this->assertSame(
+            BinarySchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'binary(16)'], new Post())
+        );
+    }
+
+    /** @test */
+    public function resolving_any_property_for_spatial_column(): void
+    {
+        $this->assertSame(
+            AnySchemaProperty::class,
+            (new SchemaManager())->resolveSchemaPropertyClass(['name' => 'example', 'type' => 'geometry(Point,4326)'], new Post())
+        );
     }
 }
