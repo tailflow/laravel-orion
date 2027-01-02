@@ -106,6 +106,24 @@ class StandardIndexSortingOperationsTest extends TestCase
     }
 
     /** @test */
+    public function getting_a_list_of_resources_sorted_by_field_of_to_many_relation(): void
+    {
+        Gate::policy(User::class, GreenPolicy::class);
+
+        $response = $this->post(
+            '/api/users_with_sortable_posts/search',
+            [
+                'sort' => [
+                    ['field' => 'posts.title', 'direction' => 'asc'],
+                ],
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['message', 'errors' => ['sort.0.field']]);
+    }
+
+    /** @test */
     public function getting_a_list_of_resources_asc_sorted_with_sort_query_parameter_missing_value(): void
     {
         $postA = factory(Post::class)->create(['title' => 'A'])->fresh();

@@ -22,12 +22,14 @@ use Orion\Tests\Fixtures\App\Http\Controllers\UserPostsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserPostsWithAppendsController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UserRolesController;
 use Orion\Tests\Fixtures\App\Http\Controllers\UsersController;
+use Orion\Tests\Fixtures\App\Http\Controllers\UsersWithSortablePostsController;
 
 Route::group(['as' => 'api.', 'prefix' => 'api'], function () {
     Orion::resource('teams', TeamsController::class);
     Orion::resource('posts', PostsController::class)->withSoftDeletes();
     Orion::resource('access_keys', AccessKeysController::class)->withSoftDeletes();
     Orion::resource('users', UsersController::class);
+    Orion::resource('users_with_sortable_posts', UsersWithSortablePostsController::class);
     Orion::resource('comments', CommentsController::class);
     Orion::resource('posts_before_filter', PostsBeforeFilterAppliedController::class);
     Orion::resource('posts_with_appends', PostsWithAppendsController::class);

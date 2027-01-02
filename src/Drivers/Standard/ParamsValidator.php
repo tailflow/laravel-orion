@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use Orion\Contracts\RelationsResolver;
 use Orion\Exceptions\MaxNestedDepthExceededException;
 use Orion\Http\Requests\Request;
+use Orion\Http\Rules\SortableField;
 use Orion\Http\Rules\WhitelistedField;
 use Orion\Http\Rules\WhitelistedQueryFields;
 
@@ -103,6 +104,7 @@ class ParamsValidator implements \Orion\Contracts\ParamsValidator
                     'required_with:sort',
                     'regex:/^[\w.\_\-\>]+$/',
                     new WhitelistedField($this->sortableBy, $this->resourceModelClass, $this->relationsResolver),
+                    new SortableField($this->resourceModelClass, $this->relationsResolver),
                 ],
                 'sort.*.direction' => ['sometimes', 'in:asc,desc'],
             ]
