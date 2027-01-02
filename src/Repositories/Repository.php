@@ -10,7 +10,7 @@ class Repository extends BaseRepository
 
     public function model(): string
     {
-        return '';
+        return $this->model;
     }
 
     public function setModel(string $model): Repository
@@ -18,10 +18,5 @@ class Repository extends BaseRepository
         $this->model = $model;
 
         return $this;
-    }
-
-    public function getModel(): string
-    {
-        return $this->model;
     }
 }

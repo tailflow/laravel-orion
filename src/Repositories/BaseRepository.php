@@ -17,7 +17,7 @@ abstract class BaseRepository
 
     public function make(array $attributes = []): Model
     {
-        $model = $this->getModel();
+        $model = $this->model();
 
         return new $model($attributes);
     }
@@ -347,10 +347,5 @@ abstract class BaseRepository
     public function afterUpdatePivot(Model $entity, string $relation, int|string $relatedKey, array $pivot): static
     {
         return $this;
-    }
-
-    public function getModel(): string
-    {
-        return $this->model();
     }
 }
